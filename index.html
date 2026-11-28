@@ -172,7 +172,7 @@ const isBev=i=>i.bev!==undefined?i.bev:BEV.test(i.name||"");
 /* ao enviar a lista: setoriza sempre em Cerimônia, Festa ou Bebidas (itens pessoais ficam à parte) */
 const secFor=(sec,name)=>{const x=normSec(sec);if(x===PERSONAL)return x;if(BEV.test(name||""))return"Bebidas";return x==="Cerimônia"||x==="Bebidas"?x:"Festa"};
 const BEBIDAS=["Uísque","Espumante","Vinho","Cerveja","Cachaça","Destilado"];
-const AREA={r:{k:"itens",n:"Recebimento"},d:{k:"itens",n:"Devolução"},u:{k:"buffet",n:"Buffet"},c:{k:"cron",n:"Cronograma"},o:{k:"ocorr",n:"Ocorrências"}};
+const AREA={r:{k:"itens",n:"Recebimento"},d:{k:"itens",n:"Devolução"},u:{k:"buffet",n:"A&B (Alimentos e Bebidas)"},c:{k:"cron",n:"Cronograma"},o:{k:"ocorr",n:"Ocorrências"}};
 const DEFAULT_CRON="Victoria Medeiros";
 function initEv(e){e.who=e.who||{};e.sig=e.sig||{};e.fin=e.fin||{};if(e.who.cron===undefined)e.who.cron=DEFAULT_CRON;
 ["items","drinks","breaks","extras","lost","buffet","sched"].forEach(k=>e[k]=e[k]||[]);e.items.forEach(i=>{i.sec=normSec(i.sec)})}
@@ -200,7 +200,7 @@ const ok=async()=>{if(await hashPass(d.querySelector("#p1").value)===h){d.remove
 d.querySelector("[data-n]").onclick=()=>{d.remove();res(false)};d.querySelector("[data-y]").onclick=ok;d.querySelector("#p1").onkeydown=ev=>{if(ev.key==="Enter")ok()};d.querySelector("#p1").focus()})}
 
 /* ============ roteamento ============ */
-const TABS=[["r","📦 Recebido"],["d","↩️ Devolvido"],["u","🍽 Buffet"],["c","🕒 Cronograma"],["o","📝 Ocorrências"],["x","🗑 Excluir"]];
+const TABS=[["r","📦 Recebido"],["d","↩️ Devolvido"],["u","🍽 A&B"],["c","🕒 Cronograma"],["o","📝 Ocorrências"],["x","🗑 Excluir"]];
 function render(){REG={};regN=0;({home:rHome,new:rNew,ev:rEv,more:rMore,imp:rImp,rep:rRep,cfg:rCfg,cloud:rCloud}[view.n])()}
 const stats=e=>({n:e.items.length,r:e.items.filter(i=>i.rcv!=="").length,d:e.items.filter(i=>i.ret!=="").length});
 
@@ -246,7 +246,7 @@ if(t==="d"){const falta=e.items.filter(i=>i.sec===PERSONAL||(num(i.rcv)||0)>0).m
 if(bv){const r=nn(i.rcv),sm=nn(i.gel)+nn(i.abe)+nn(i.con)+nn(i.fec);if([i.gel,i.abe,i.con,i.fec].some(v=>v===""||v==null))m.push("preencha geladas, abertas, consumidas e fechadas (use 0 se não houver)");else if(sm!==r)m.push(`geladas+abertas+consumidas+fechadas = ${sm}, mas foram recebidas ${r}`);
 if(i.ret!==""&&nn(i.ret)!==r)m.push(`devolvidas ${nn(i.ret)} ≠ recebidas ${r}`);if(nn(i.gel)>0&&!(i.gp||[]).length)m.push("sem foto das geladas");if(nn(i.fec)>0&&!(i.fp||[]).length)m.push("sem foto das fechadas")}
 else if(!(i.dp||[]).length&&String(i.ret).trim()!=="0")m.push("sem foto");return m.length?{i,m}:null}).filter(Boolean);
-if(falta.length){const d=modal(`<div style="background:var(--bad);color:#fff;margin:-12px -12px 12px;padding:18px 12px;text-align:center;border-radius:14px 14px 0 0"><div style="font-size:46px;line-height:1">⚠️</div><div style="font-size:34px;font-weight:900;letter-spacing:.06em;line-height:1.1;margin-top:6px">ATENÇÃO</div><div style="font-size:18px;font-weight:700;margin-top:6px">ITENS NÃO CONFERIDOS</div></div><p class="hint"><b>Não dá para finalizar a devolução.</b> Todo item recebido precisa estar conferido na devolução, com foto. Bebidas: confira em Buffet › Checklist bebidas. Faltam ${falta.length}:</p><div style="max-height:45vh;overflow:auto;font-size:14px">${falta.slice(0,40).map(({i,m})=>`<div style="padding:5px 0;border-bottom:1px solid var(--line)"><b>${esc(i.qty)}× ${esc(i.name||"(sem nome)")}</b> <span style="color:var(--bad)">— ${m.join(" e ")}</span></div>`).join("")}${falta.length>40?`<p class="hint">…e mais ${falta.length-40}.</p>`:""}</div><button class="btn full" data-ok style="margin-top:10px">Entendi</button>`);d.querySelector("[data-ok]").onclick=()=>d.remove();return}}
+if(falta.length){const d=modal(`<div style="background:var(--bad);color:#fff;margin:-12px -12px 12px;padding:18px 12px;text-align:center;border-radius:14px 14px 0 0"><div style="font-size:46px;line-height:1">⚠️</div><div style="font-size:34px;font-weight:900;letter-spacing:.06em;line-height:1.1;margin-top:6px">ATENÇÃO</div><div style="font-size:18px;font-weight:700;margin-top:6px">ITENS NÃO CONFERIDOS</div></div><p class="hint"><b>Não dá para finalizar a devolução.</b> Todo item recebido precisa estar conferido na devolução, com foto. Bebidas: confira em A&B › Checklist bebidas. Faltam ${falta.length}:</p><div style="max-height:45vh;overflow:auto;font-size:14px">${falta.slice(0,40).map(({i,m})=>`<div style="padding:5px 0;border-bottom:1px solid var(--line)"><b>${esc(i.qty)}× ${esc(i.name||"(sem nome)")}</b> <span style="color:var(--bad)">— ${m.join(" e ")}</span></div>`).join("")}${falta.length>40?`<p class="hint">…e mais ${falta.length-40}.</p>`:""}</div><button class="btn full" data-ok style="margin-top:10px">Entendi</button>`);d.querySelector("[data-ok]").onclick=()=>d.remove();return}}
 if(!e.sig[t])return toast("Assine antes de finalizar");
 if(!await ask("Finalizar "+AREA[t].n.toLowerCase()+"? Depois disso não poderá ser editado.","Finalizar"))return;
 e.fin[t]=Date.now();await save(e);toast("Finalizado");render();scrollTo(0,0)}}
@@ -391,7 +391,7 @@ if(!e.items.length)return h+'<p class="hint">Os itens do checklist aparecem aqui
 const s=stats(e);h+=`<div class="card"><b>${s.d}/${s.n}</b> conferidos na devolução<div class="bar"><i style="width:${Math.round(s.d/s.n*100)}%"></i></div></div>`;
 const g=groupSecs(e.items);
 secOrder(g.keys()).forEach(sec=>{const arr=g.get(sec),pers=sec===PERSONAL;h+=`<div class="h">${esc(sec)}<span>${arr.filter(i=>i.ret!=="").length}/${arr.length}</span></div>`;
-if(!pers&&arr.some(isBev))h+='<p class="hint" style="margin:0 0 8px">🍾 As bebidas são conferidas em <b>Buffet › Checklist bebidas</b>.</p>';
+if(!pers&&arr.some(isBev))h+='<p class="hint" style="margin:0 0 8px">🍾 As bebidas são conferidas em <b>A&B › Checklist bebidas</b>.</p>';
 arr.filter(i=>pers||!isBev(i)).forEach(i=>{h+=`<div class="card" data-l="items" data-id="${i.id}">${pers?`<div class="top"><input data-f="name" value="${esc(i.name)}" placeholder="Peça"></div>`:`<div style="font-weight:700">${esc(i.name)}</div>`}
 ${pers&&i.rcv===""&&!i.rp.length&&!i.rn?"":`<div class="ref">Previsto <b>${esc(i.qty)}</b> · Recebida <b>${i.rcv===""?"—":esc(i.rcv)}</b> ${diffRec(i.qty,i.rcv)}${i.av?' · <b style="color:var(--warn)">com avaria</b>':""}${i.rn?"<br>"+esc(i.rn):""}${i.rp.length?strip(i.rp,true):""}</div>`}
 <div class="qrow"><label>Devolvida</label><input class="qn" data-f="ret" data-live="1" inputmode="numeric" value="${esc(i.ret)}"><button class="btn sec sm" data-eq style="display:inline-block">= ${pers&&i.rcv===""?"1":"recebida"}</button><span class="dd">${diffRet(i.rcv,i.ret)}</span></div>
@@ -405,12 +405,12 @@ app.querySelectorAll(".card[data-l=items]").forEach(c=>{const o=e.items.find(x=>
 c.querySelector("[data-eq]").onclick=()=>keep((async()=>{o.ret=String(o.rcv!==""?o.rcv:o.qty);await save(e)})())})}
 
 /* ============ aba Buffet (fotos dos serviços) ============ */
-const SERVS=["Welcome drink","Coquetel","Jantar","Sobremesa","Serviço em ilha","Lanchinho da madrugada","Café"];
+const SERVS=["Bar de drinks — início do serviço","Shot (se houver)","Welcome drink","Coquetel","Jantar","Sobremesa","Serviço em ilha","Lanchinho da madrugada","Café"];
 const nn=v=>num(v)||0;
 const bevList=e=>e.items.filter(i=>i.sec!==PERSONAL&&isBev(i)&&nn(i.rcv)>0);
 const bevChk=i=>{const sm=nn(i.gel)+nn(i.abe)+nn(i.con)+nn(i.fec),r=nn(i.rcv);return `<span class="diff ${sm===r?"ok":"bad"}">${sm===r?"✓ ":""}Soma ${sm} de ${r} recebidas</span>`};
 function tBev(e){const L=bevList(e);let h='<div class="h" style="margin-top:0">🍾 Checklist bebidas</div>';
-if(!L.length)return h+'<p class="hint">Nenhuma bebida recebida ainda. Registre a quantidade recebida na aba “Recebido”.</p><div class="h">Serviços do buffet</div>';
+if(!L.length)return h+'<p class="hint">Nenhuma bebida recebida ainda. Registre a quantidade recebida na aba “Recebido”.</p><div class="h">Alimentos e bebidas — serviços</div>';
 h+='<p class="hint" style="margin-top:0">Informe quanto voltou de cada bebida. A soma de geladas + abertas + consumidas + fechadas precisa dar a quantidade recebida. Foto só é obrigatória para geladas e fechadas quando houver.</p>';
 L.forEach(i=>{i.gp=i.gp||[];i.fp=i.fp||[];
 h+=`<div class="card" data-l="items" data-id="${i.id}"><div style="font-weight:700">${esc(i.name)}</div><div class="ref">Recebida <b>${esc(i.rcv)}</b></div>
@@ -420,8 +420,8 @@ h+=`<div class="card" data-l="items" data-id="${i.id}"><div style="font-weight:7
 <div data-w="gel" style="${nn(i.gel)>0?"":"display:none"}"><label class="l">📷 Foto das geladas (obrigatória)</label>${strip(i.gp)}</div>
 <div data-w="fec" style="${nn(i.fec)>0?"":"display:none"}"><label class="l">📷 Foto das fechadas (obrigatória)</label>${strip(i.fp)}</div>
 <input class="note" data-f="dn" value="${esc(i.dn)}" placeholder="Observação da devolução"></div>`});
-return h+'<div class="h">Serviços do buffet</div>'}
-function tU(e){let h=tBev(e)+`<p class="hint">Registre com fotos como foi cada serviço do buffet.</p><div class="chips">${SERVS.map(s=>`<button data-b="${esc(s)}">+ ${esc(s)}</button>`).join("")}<button data-b="">+ Outro</button></div>`;
+return h+'<div class="h">Alimentos e bebidas — serviços</div>'}
+function tU(e){let h=tBev(e)+`<p class="hint">Registre com fotos como foi cada serviço de alimentos e bebidas. Use “Agora” para o horário de início e adicione a foto.</p><div class="chips">${SERVS.map(s=>`<button data-b="${esc(s)}">+ ${esc(s)}</button>`).join("")}<button data-b="">+ Outro</button></div>`;
 if(!e.buffet.length)h+='<p class="hint">Nenhum registro ainda.</p>';
 e.buffet.forEach(b=>{h+=`<div class="card" data-l="buffet" data-id="${b.id}"><input data-f="t" value="${esc(b.t)}" placeholder="Serviço" style="font-weight:600">
 <div class="tm" style="margin-top:10px"><div><label>Horário</label><input type="time" data-f="time" value="${esc(b.time)}"></div><button class="btn sec sm" data-now style="flex:none">Agora</button></div>
@@ -500,7 +500,7 @@ const li=(arr,fn)=>L(arr,async x=>`<li>${fn(x)}${await imgs(x.photos)}</li>`);
 const none=s=>`<p class="m">${s}</p>`;
 return `<img src="${LOGO_N}" alt="Victória Medeiros Eventos" style="height:56px;width:auto;display:block;margin-bottom:12px"><h1>${esc(e.couple)}</h1><p class="m">${esc(fmtDate(e.date))}${e.venue?" · "+esc(e.venue):""}${e.resp?" · Responsável: "+esc(e.resp):""}</p>
 <h2>Checklist do casal — Cerimônia e Festa</h2>${items?`<table><tr><th>Item</th><th>Previsto</th><th>Recebida</th><th>Devolvida</th><th>Observações</th></tr>${items}</table>`:none("Nenhum item.")}${sigHtml(e,"r")}${sigHtml(e,"d")}
-<h2>Buffet — serviços</h2>${bf||none("Nada registrado.")}${sigHtml(e,"u")}
+<h2>A&amp;B (Alimentos e Bebidas) — serviços</h2>${bf||none("Nada registrado.")}${sigHtml(e,"u")}
 <h2>Cronograma</h2>${sched?`<table><tr><th>Previsto</th><th>Real</th><th>Diferença</th><th>Descrição</th></tr>${sched}</table>`:none("Nenhuma linha.")}${sigHtml(e,"c")}
 ${dr?`<h2>Bebidas (registro antigo)</h2><table><tr><th>Bebida</th><th>Recebida</th><th>Consumidas</th><th>Fechadas</th><th>Abertas</th><th>Geladas</th></tr>${dr}</table>`:""}
 <h2>Quebras</h2>${e.breaks.length?`<ul>${await li(e.breaks,x=>esc(x.t))}</ul>`:none("Nada registrado.")}
