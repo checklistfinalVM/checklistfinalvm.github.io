@@ -246,7 +246,7 @@ let h=`<div class="tabs">${TABS.map(([k,n])=>`<button data-t="${k}" class="${t==
 if(t==="x")h+=tX(e);
 else h+=`<div id="tb" class="${lk?"locked":""}">${lk?lockBanner(e,t):""}${whoTop(e,t)}${({r:tR,d:tD,u:tU,c:tC,o:tO})[t](e)}${sigBlock(e,t)}${finBlock(e,t)}</div>`;
 h+=`<details class="card" style="margin-top:14px"><summary>Dados do evento</summary><label class="l">Casal</label><input data-e="couple" value="${esc(e.couple)}"><label class="l">Data</label><input data-e="date" type="date" value="${esc(e.date)}"><label class="l">Local</label><input data-e="venue" value="${esc(e.venue)}"><label class="l">Responsável</label><input data-e="resp" value="${esc(e.resp)}"></details>
-${cfg().url?`<div class="row" style="margin-top:6px"><button class="btn" id="syn">☁ Enviar agora</button><button class="btn sec" id="pul">Buscar atualizações</button></div><div class="hint" id="sy-t"></div>`:""}<button class="btn ${cfg().url?"sec ":""}full" id="rep" style="margin-top:8px">Relatório do evento (PDF)</button>`;
+${cfg().url?`<div class="row" style="margin-top:6px"><button class="btn" id="syn">☁ Enviar agora</button><button class="btn sec" id="pul">Buscar atualizações</button></div><button class="btn sec full" id="lnk" style="margin-top:6px">🔗 Link do evento (para a equipe)</button><div class="hint" id="sy-t"></div>`:""}<button class="btn ${cfg().url?"sec ":""}full" id="rep" style="margin-top:8px">Relatório do evento (PDF)</button>`;
 app.innerHTML=h;
 app.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{view.tab=b.dataset.t;render();scrollTo(0,0)});
 const act=app.querySelector(".tabs button.on");if(act)act.scrollIntoView({inline:"center",block:"nearest"});
@@ -255,7 +255,8 @@ bindPhotos(e);
 app.querySelectorAll("[data-e]").forEach(i=>i.onchange=async()=>{e[i.dataset.e]=i.value.trim()||e[i.dataset.e];await save(e)});
 $("#rep").onclick=()=>go({n:"rep",id:e.id});
 const sn=$("#syn");if(sn){$("#sy-t").textContent=syncTxt(e);$("#pul").onclick=async()=>{toast("Buscando…");try{const ch=await pullEvent(e);toast(ch?"Atualizado com o que veio da nuvem":"Já está atualizado");render()}catch(err){toast("Não consegui buscar: "+(err&&err.message||err))}};
-sn.onclick=async()=>{e.dirty=true;await put("ev",e.id,e);toast(navigator.onLine?"Enviando…":"Sem internet: envia quando voltar");syncAll()}}}
+sn.onclick=async()=>{e.dirty=true;await put("ev",e.id,e);toast(navigator.onLine?"Enviando…":"Sem internet: envia quando voltar");syncAll()};
+$("#lnk").onclick=()=>shareLink(e)}}
 
 /* ============ importação: colar texto / PDF ============ */
 const HDRW=/^(checklist|qtd|item|qtd recebida|qtd devolvida|recebida|devolvida)$/i;
@@ -549,11 +550,27 @@ $("#cs").onclick=async()=>{try{localStorage.setItem("sync",JSON.stringify({url:$
 for(const e of EVENTS){e.dirty=true;await put("ev",e.id,e)}toast("Salvo");scheduleSync(500);go({n:"home"})}}
 
 /* ============ início ============ */
+/* link direto do evento: envia para a nuvem e gera um endereço que abre este evento em qualquer aparelho */
+async function shareLink(e){
+if(!navigator.onLine)return toast("Sem internet: conecte para gerar o link");
+toast("Enviando o evento para a nuvem…");e.dirty=true;e.rev=(e.rev||0)+1;await put("ev",e.id,e);
+for(let i=0;i<40&&(SY.busy||e.dirty);i++){if(!SY.busy)await syncAll();else await new Promise(r=>setTimeout(r,500));if(e.sync==="err")break}
+if(e.dirty||e.sync==="err")return toast("Não consegui enviar agora. Tente de novo com internet.");
+const url=location.origin+location.pathname+"#evento="+encodeURIComponent(e.id);
+try{if(navigator.share){await navigator.share({title:"Checklist: "+e.couple,text:"Abrir o evento "+e.couple+" no checklist",url});return}}catch(err){if(err&&err.name==="AbortError")return}
+try{await navigator.clipboard.writeText(url);toast("Link copiado. É só enviar para a equipe.")}catch(_){prompt("Copie o link do evento:",url)}}
+async function openFromLink(){const m=location.hash.match(/^#evento=(.+)$/);if(!m)return false;const id=decodeURIComponent(m[1]);
+history.replaceState(null,"",location.pathname+location.search);
+const ex=EVENTS.find(x=>x.id===id);
+if(!cfg().url){toast("Este aparelho ainda não está configurado para a nuvem");return false}
+if(!navigator.onLine){if(ex){go({n:"ev",id:ex.id,tab:"r"});return true}toast("Sem internet: conecte para abrir o evento do link");return false}
+toast("Abrindo evento…");try{const e=await importRemote(id);go({n:"ev",id:e.id,tab:"r"});return true}catch(err){toast("Não consegui abrir o evento: "+(err&&err.message||err));return false}}
+
 (async()=>{await openDB();try{EVENTS=(await all("ev"))||[]}catch(_){EVENTS=[]}
 EVENTS.forEach(initEv);
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(_){}
 try{if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").catch(()=>{});navigator.serviceWorker.ready.then(()=>{swReady=true;const o=$("#off");if(o)o.textContent="✓ Pronto para uso sem internet neste aparelho."}).catch(()=>{})}}catch(_){}
-scheduleSync(2500);render()})();
+scheduleSync(2500);render();openFromLink()})();
 </script>
 </body>
 </html>

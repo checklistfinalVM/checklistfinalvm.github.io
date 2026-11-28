@@ -1,5 +1,5 @@
 /* Service worker: guarda o app no aparelho para abrir sem internet. */
-const CACHE = "checklist-v4"; // troque o número ao publicar uma nova versão
+const CACHE = "checklist-v5"; // troque o número ao publicar uma nova versão
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest", "./config.js",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
