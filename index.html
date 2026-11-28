@@ -354,7 +354,6 @@ function bindImport(e,kind){const f=$("#pdf");if(f)f.onchange=()=>importPdf(e,ki
 $("#paste").onclick=()=>{const b=$("#pbox");b.style.display=b.style.display==="none"?"block":"none";if(b.style.display==="block")$("#ptxt").focus()};
 $("#pok").onclick=()=>{const rows=(kind==="items"?parseItemsText:parseSchedText)($("#ptxt").value);if(!rows.length)return toast("Não encontrei linhas. Cole a lista primeiro.");go({n:"imp",id:e.id,kind,rows})}}
 function tR(e){let h=`<p class="hint">Confira o que chegou do casal: informe a quantidade recebida, fotografe e marque avarias.</p>${importBar("items")}
-<div class="h" style="margin-top:12px">Adicionar bebida</div><div class="chips">${BEBIDAS.map(n=>`<button data-bev="${esc(n)}">+ ${esc(n)}</button>`).join("")}</div>
 <div id="addbox" class="card" style="display:none"><div class="row"><input id="aq" inputmode="numeric" placeholder="Qtd" style="max-width:80px"><input id="an" placeholder="Item"></div><input id="as" list="secs" placeholder="Categoria (Cerimônia ou Festa)" class="note"><datalist id="secs"><option value="Cerimônia"><option value="Festa"><option value="Itens pessoais"></datalist><button class="btn full" id="aok" style="margin-top:8px">Adicionar</button></div><div style="height:10px"></div>`;
 if(!e.items.length)h+='<p class="hint">Nenhum item ainda. Importe o PDF do roteiro, cole a lista ou adicione manualmente.</p>';
 else{const s=stats(e);h+=`<div class="card"><b>${s.r}/${s.n}</b> conferidos no recebimento<div class="bar"><i style="width:${Math.round(s.r/s.n*100)}%"></i></div></div>`}
@@ -365,7 +364,6 @@ ${strip(i.rp)}<input class="note" data-f="rn" value="${esc(i.rn)}" placeholder="
 function bR(e){bindImport(e,"items");
 $("#addb").onclick=()=>{const b=$("#addbox");b.style.display=b.style.display==="none"?"block":"none"};
 $("#aok").onclick=()=>{const n=$("#an").value.trim();if(!n)return toast("Informe o item");keep((async()=>{e.items.push({id:uid(),sec:secFor($("#as").value,n),name:cap(n),qty:$("#aq").value.trim()||"1",rcv:"",ret:"",av:false,rp:[],dp:[],rn:"",dn:"",dto:""});await save(e)})())};
-app.querySelectorAll("[data-bev]").forEach(b=>b.onclick=()=>keep((async()=>{e.items.push({id:uid(),sec:"Festa",name:b.dataset.bev,qty:"1",rcv:"",ret:"",av:false,bev:true,rp:[],dp:[],rn:"",dn:"",dto:""});await save(e)})()));
 bindCards(e,(o,i,c)=>{if(i.dataset.f==="rcv"||i.dataset.f==="qty")c.querySelector(".dd").innerHTML=diffRec(o.qty,o.rcv)});
 app.querySelectorAll(".card[data-l=items]").forEach(c=>{const o=e.items.find(x=>x.id===c.dataset.id);
 c.querySelector("[data-eq]").onclick=()=>keep((async()=>{o.rcv=String(o.qty);await save(e)})());
