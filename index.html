@@ -434,12 +434,13 @@ for(const p of evPhotos(e))await del("ph",p);await del("ev",e.id);EVENTS=EVENTS.
 /* ============ aba Ocorrências ============ */
 function tO(e){const tot=e.extras.reduce((a,x)=>a+(num(x.val)||0),0);
 const blk=(title,key,ph,extra)=>`<div class="h">${title}</div><button class="btn sec sm full" data-add="${key}">+ Adicionar</button>`+e[key].map(x=>`<div class="card" data-l="${key}" data-id="${x.id}" style="margin-top:8px"><div class="top"><input data-f="t" value="${esc(x.t)}" placeholder="${ph}"></div>${extra?extra(x):""}${strip(x.photos)}</div>`).join("");
-return blk("Quebras e danos","breaks","O que quebrou / danificou")+
+const rm=e.recepMin===undefined?"30":e.recepMin;
+return `<div class="h" style="margin-top:0">Convidados e recepção</div><div class="card"><label class="l" style="margin-top:0">Convidados presentes</label><input data-g="guests" inputmode="numeric" value="${esc(e.guests||"")}" placeholder="Quantos convidados compareceram?"><label class="l">Recepção feita pela equipe (minutos)</label><input data-g="recepMin" inputmode="numeric" value="${esc(rm)}" placeholder="30"><div class="hint" style="margin:6px 0 0">Lembrete: a equipe fez a recepção dos convidados por 30 minutos. Ajuste se foi diferente.</div></div>`+blk("Quebras e danos","breaks","O que quebrou / danificou")+
 blk("Extras (gastos)","extras","Descrição (ex.: almoço da banda)",x=>`<input class="note" data-f="val" inputmode="decimal" value="${esc(x.val)}" placeholder="Valor em R$">`)+`<div class="hint">Total de extras: <b>${brl(tot)}</b></div>`+
 blk("Achados e perdidos","lost","O que foi encontrado",x=>`<div class="row"><input class="note" data-f="where" value="${esc(x.where)}" placeholder="Onde ficou?"><input class="note" data-f="who" value="${esc(x.who)}" placeholder="Com quem ficou?"></div>`)+
 `<div class="h">Intercorrências</div><textarea data-g="incid" placeholder="O que aconteceu de relevante?">${esc(e.incid)}</textarea>`}
 function bO(e){app.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>keep((async()=>{e[b.dataset.add].unshift({id:uid(),t:"",val:"",where:"",who:"",photos:[]});await save(e)})()));
-bindCards(e);const g=app.querySelector("[data-g]");g.onchange=async()=>{e.incid=g.value;await save(e)}}
+bindCards(e);app.querySelectorAll("[data-g]").forEach(g=>g.onchange=async()=>{e[g.dataset.g]=g.value;await save(e)})}
 
 /* ============ backup ============ */
 function rMore(){setHd("Backup e restauração",{n:"home"});
@@ -473,6 +474,7 @@ ${dr?`<h2>Bebidas (registro antigo)</h2><table><tr><th>Bebida</th><th>Recebida</
 <h2>Quebras</h2>${e.breaks.length?`<ul>${await li(e.breaks,x=>esc(x.t))}</ul>`:none("Nada registrado.")}
 <h2>Extras</h2>${e.extras.length?`<ul>${await li(e.extras,x=>`${esc(x.t)} — ${brl(num(x.val)||0)}`)}</ul><p><b>Total: ${brl(tot)}</b></p>`:none("Nenhum.")}
 <h2>Achados e perdidos</h2>${e.lost.length?`<ul>${await li(e.lost,x=>`${esc(x.t)} — onde: ${esc(x.where||"—")} · com: ${esc(x.who||"—")}`)}</ul>`:none("Nada registrado.")}
+<h2>Convidados e recepção</h2><p>Convidados presentes: <b>${esc(e.guests||"não informado")}</b> · Recepção feita pela equipe: <b>${esc(e.recepMin===undefined?"30":e.recepMin)} minutos</b></p>
 <h2>Intercorrências</h2><p>${esc(e.incid||"Nenhuma.").replace(/\n/g,"<br>")}</p>${sigHtml(e,"o")}`}
 async function rRep(){const e=EVENTS.find(x=>x.id===view.id);if(!e)return go({n:"home"});setHd("Relatório",{n:"ev",id:e.id,tab:"r"});
 app.innerHTML='<p class="hint">Montando relatório…</p>';const body=await reportBody(e);
@@ -510,7 +512,7 @@ function clean(e){const {sent,dirty,rev,sync,syncAt,folder,base,lastErr,...ev}=e
 function mergeInto(l,r){for(const k of [...LISTS,"sched"]){const L=l[k]||(l[k]=[]);
 (r[k]||[]).forEach(ro=>{const lo=L.find(x=>x.id===ro.id);if(!lo){L.push(ro);return}
 PKEYS.forEach(p=>{if(ro[p]){lo[p]=lo[p]||[];ro[p].forEach(id=>{if(!lo[p].includes(id))lo[p].push(id)})}})})}
-for(const k of ["couple","date","venue","resp","incid"])if(!l[k]&&r[k])l[k]=r[k];
+for(const k of ["couple","date","venue","resp","incid","guests","recepMin"])if(!l[k]&&r[k])l[k]=r[k];
 for(const m of ["who","sig","fin"]){l[m]=l[m]||{};Object.keys(r[m]||{}).forEach(k=>{if(!l[m][k])l[m][k]=r[m][k]})}
 l.sent=l.sent||{};LISTS.forEach(k=>(r[k]||[]).forEach(o=>PKEYS.forEach(p=>(o[p]||[]).forEach(id=>l.sent[id]=1))))}
 async function mergeRemote(e){const g=await gas({action:"get",id:e.id});mergeInto(e,g.event);e.base=g.updated}
