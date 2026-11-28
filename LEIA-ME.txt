@@ -1,0 +1,6 @@
+CHECKLIST BFA - COMO PUBLICAR (sem GitHub)
+1. Abra https://app.netlify.com/drop no computador (crie conta gratuita).
+2. Arraste a PASTA "checklist" (esta, descompactada) para a página.
+3. Ele gera um endereço https. Abra no celular > menu do navegador > "Adicionar à tela inicial".
+4. A equipe usa o mesmo endereço. Os dados vão para a planilha (já configurada em config.js).
+Senha de exclusão: Ajustes de envio > Senha de exclusão.
