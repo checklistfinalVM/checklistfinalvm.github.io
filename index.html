@@ -164,11 +164,13 @@ c.querySelectorAll("[data-f]").forEach(i=>{const h=async()=>{o[i.dataset.f]=i.va
 const d=c.querySelector("[data-del]");if(d)d.onclick=()=>{if(!confirm("Remover?"))return;keep((async()=>{for(const p of photoIds(o))await del("ph",p);e[c.dataset.l]=arr.filter(x=>x!==o);await save(e)})())}})}
 
 /* ============ categorias, bebidas, responsáveis ============ */
-const normSec=s=>{s=String(s||"").trim();if(!s||/^geral$/i.test(s))return"Festa";if(/cerim/i.test(s))return"Cerimônia";if(/recep|festa/i.test(s))return"Festa";return cap(s)};
-const SECORD=["Cerimônia","Festa"];
+const normSec=s=>{s=String(s||"").trim();if(!s||/^geral$/i.test(s))return"Festa";if(/cerim/i.test(s))return"Cerimônia";if(/recep|festa/i.test(s))return"Festa";if(/bebida|drink|\bbar\b/i.test(s))return"Bebidas";return cap(s)};
+const SECORD=["Cerimônia","Festa","Bebidas"];
 const secOrder=keys=>[...keys].sort((a,b)=>{const r=x=>x===PERSONAL?99:(SECORD.indexOf(x)>=0?SECORD.indexOf(x):50);return r(a)-r(b)});
 const BEV=/(u[ií]sque|whisky|espumante|vinho|cerveja|cacha[cç]a|vodka|\bgin\b|licor|champanhe|bebida|drink|destilado|tequila|\brum\b)/i;
 const isBev=i=>i.bev!==undefined?i.bev:BEV.test(i.name||"");
+/* ao enviar a lista: setoriza sempre em Cerimônia, Festa ou Bebidas (itens pessoais ficam à parte) */
+const secFor=(sec,name)=>{const x=normSec(sec);if(x===PERSONAL)return x;if(BEV.test(name||""))return"Bebidas";return x==="Cerimônia"||x==="Bebidas"?x:"Festa"};
 const BEBIDAS=["Uísque","Espumante","Vinho","Cerveja","Cachaça","Destilado"];
 const AREA={r:{k:"itens",n:"Recebimento"},d:{k:"itens",n:"Devolução"},u:{k:"buffet",n:"Buffet"},c:{k:"cron",n:"Cronograma"},o:{k:"ocorr",n:"Ocorrências"}};
 const DEFAULT_CRON="Victoria Medeiros";
@@ -333,12 +335,12 @@ go({n:"imp",id:e.id,kind,rows})}catch(err){console.error(err);toast("Não conseg
 function rImp(){const e=EVENTS.find(x=>x.id===view.id);if(!e)return go({n:"home"});const it=view.kind==="items";
 setHd("Conferir importação",{n:"ev",id:e.id,tab:it?"r":"c"});
 let h=`<p class="hint">Confira o que foi lido, corrija ou apague linhas e confirme. <b>${view.rows.length}</b> ${it?"itens":"linhas"}.</p>`;
-view.rows.forEach((r,i)=>{h+=it?`<div class="imp" data-i="${i}"><input data-k="qty" inputmode="numeric" value="${esc(r.qty)}"><input data-k="name" value="${esc(r.name)}"><button class="x" data-x>×</button></div><div style="font-size:11px;color:var(--mut);margin:-4px 0 6px 2px">${esc(r.sec)}</div>`
+view.rows.forEach((r,i)=>{h+=it?`<div class="imp" data-i="${i}"><input data-k="qty" inputmode="numeric" value="${esc(r.qty)}"><input data-k="name" value="${esc(r.name)}"><button class="x" data-x>×</button></div><div style="font-size:11px;color:var(--mut);margin:-4px 0 6px 2px">${esc(secFor(r.sec,r.name))}</div>`
 :`<div class="imp s" data-i="${i}"><input data-k="plan" value="${esc(r.plan)}" placeholder="HH:MM"><input data-k="desc" value="${esc(r.desc)}"><button class="x" data-x>×</button></div>`});
 h+=`<button class="btn full" id="ok" style="margin-top:10px">Adicionar ${view.rows.length} ${it?"itens":"linhas"} ao evento</button>`;
 app.innerHTML=h;
 app.querySelectorAll(".imp").forEach(d=>{const r=view.rows[d.dataset.i];d.querySelectorAll("[data-k]").forEach(i=>i.onchange=()=>{r[i.dataset.k]=i.value});d.querySelector("[data-x]").onclick=()=>{view.rows.splice(d.dataset.i,1);const y=scrollY;render();scrollTo(0,y)}});
-$("#ok").onclick=async()=>{if(it)view.rows.filter(r=>r.name.trim()).forEach(r=>e.items.push({id:uid(),sec:normSec(r.sec),name:r.name.trim(),qty:String(r.qty||"1"),rcv:"",ret:"",av:false,rp:[],dp:[],rn:"",dn:"",dto:""}));
+$("#ok").onclick=async()=>{if(it)view.rows.filter(r=>r.name.trim()).forEach(r=>e.items.push({id:uid(),sec:secFor(r.sec,r.name),name:r.name.trim(),qty:String(r.qty||"1"),rcv:"",ret:"",av:false,rp:[],dp:[],rn:"",dn:"",dto:""}));
 else view.rows.forEach(r=>e.sched.push({id:uid(),plan:T(r.plan)||"",real:T(r.real)||"",desc:r.desc||"",note:r.note||""}));
 await save(e);toast("Adicionado");go({n:"ev",id:e.id,tab:it?"r":"c"})}}
 
@@ -362,7 +364,7 @@ arr.forEach(i=>{h+=`<div class="card" data-l="items" data-id="${i.id}"><div clas
 ${strip(i.rp)}<input class="note" data-f="rn" value="${esc(i.rn)}" placeholder="Observação / quem entregou"></div>`})});return h}
 function bR(e){bindImport(e,"items");
 $("#addb").onclick=()=>{const b=$("#addbox");b.style.display=b.style.display==="none"?"block":"none"};
-$("#aok").onclick=()=>{const n=$("#an").value.trim();if(!n)return toast("Informe o item");keep((async()=>{e.items.push({id:uid(),sec:normSec($("#as").value),name:cap(n),qty:$("#aq").value.trim()||"1",rcv:"",ret:"",av:false,rp:[],dp:[],rn:"",dn:"",dto:""});await save(e)})())};
+$("#aok").onclick=()=>{const n=$("#an").value.trim();if(!n)return toast("Informe o item");keep((async()=>{e.items.push({id:uid(),sec:secFor($("#as").value,n),name:cap(n),qty:$("#aq").value.trim()||"1",rcv:"",ret:"",av:false,rp:[],dp:[],rn:"",dn:"",dto:""});await save(e)})())};
 app.querySelectorAll("[data-bev]").forEach(b=>b.onclick=()=>keep((async()=>{e.items.push({id:uid(),sec:"Festa",name:b.dataset.bev,qty:"1",rcv:"",ret:"",av:false,bev:true,rp:[],dp:[],rn:"",dn:"",dto:""});await save(e)})()));
 bindCards(e,(o,i,c)=>{if(i.dataset.f==="rcv"||i.dataset.f==="qty")c.querySelector(".dd").innerHTML=diffRec(o.qty,o.rcv)});
 app.querySelectorAll(".card[data-l=items]").forEach(c=>{const o=e.items.find(x=>x.id===c.dataset.id);
