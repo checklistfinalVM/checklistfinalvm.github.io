@@ -241,7 +241,7 @@ function bindFin(e,t){const b=$("#fin");if(!b)return;b.onclick=async()=>{
 if(!(e.who[AREA[t].k]||"").trim())return toast("Informe o responsável no topo antes de finalizar");
 if(t==="r"){const falta=e.items.filter(i=>i.sec!==PERSONAL).map(i=>{const m=[];if(i.rcv==="")m.push("sem conferência");if(!(i.rp||[]).length&&String(i.rcv).trim()!=="0")m.push("sem foto");return m.length?{i,m}:null}).filter(Boolean);
 if(!e.items.length)return toast("Não há itens no recebimento");
-if(falta.length){const d=modal(`<div style="background:var(--bad);color:#fff;margin:-12px -12px 12px;padding:18px 12px;text-align:center;border-radius:14px 14px 0 0"><div style="font-size:46px;line-height:1">⚠️</div><div style="font-size:34px;font-weight:900;letter-spacing:.06em;line-height:1.1;margin-top:6px">ATENÇÃO</div><div style="font-size:18px;font-weight:700;margin-top:6px">ITENS NÃO CONFERIDOS</div></div><p class="hint"><b>Não dá para finalizar o recebimento.</b> Todo item precisa estar conferido (quantidade recebida) e com foto. Faltam ${falta.length} de ${e.items.filter(i=>i.sec!==PERSONAL).length}:</p><div style="max-height:45vh;overflow:auto;font-size:14px">${falta.slice(0,40).map(({i,m})=>`<div style="padding:5px 0;border-bottom:1px solid var(--line)"><b>${esc(i.qty)}× ${esc(i.name||"(sem nome)")}</b> <span style="color:var(--bad)">— ${m.join(" e ")}</span></div>`).join("")}${falta.length>40?`<p class="hint">…e mais ${falta.length-40}.</p>`:""}</div><button class="btn full" data-ok style="margin-top:10px">Entendi</button>`);d.querySelector("[data-ok]").onclick=()=>d.remove();return}}
+if(falta.length){const d=modal(`<div style="background:var(--bad);color:#fff;margin:-12px -12px 12px;padding:18px 12px;text-align:center;border-radius:14px 14px 0 0"><div style="font-size:46px;line-height:1">⚠️</div><div style="font-size:34px;font-weight:900;letter-spacing:.06em;line-height:1.1;margin-top:6px">ATENÇÃO</div><div style="font-size:18px;font-weight:700;margin-top:6px">ITENS NÃO CONFERIDOS</div></div><p class="hint"><b>Não dá para finalizar o recebimento.</b> Todo item precisa estar conferido (quantidade recebida) e com foto. Bebidas: A&B › Checklist bebidas. Faltam ${falta.length} de ${e.items.filter(i=>i.sec!==PERSONAL).length}:</p><div style="max-height:45vh;overflow:auto;font-size:14px">${falta.slice(0,40).map(({i,m})=>`<div style="padding:5px 0;border-bottom:1px solid var(--line)"><b>${esc(i.qty)}× ${esc(i.name||"(sem nome)")}</b> <span style="color:var(--bad)">— ${m.join(" e ")}</span></div>`).join("")}${falta.length>40?`<p class="hint">…e mais ${falta.length-40}.</p>`:""}</div><button class="btn full" data-ok style="margin-top:10px">Entendi</button>`);d.querySelector("[data-ok]").onclick=()=>d.remove();return}}
 if(t==="d"){const falta=e.items.filter(i=>i.sec===PERSONAL||(num(i.rcv)||0)>0).map(i=>{const m=[];const bv=i.sec!==PERSONAL&&isBev(i);if(i.ret==="")m.push("devolução não conferida");
 if(bv){const r=nn(i.rcv),sm=nn(i.gel)+nn(i.abe)+nn(i.con)+nn(i.fec);if([i.gel,i.abe,i.con,i.fec].some(v=>v===""||v==null))m.push("preencha geladas, abertas, consumidas e fechadas (use 0 se não houver)");else if(sm!==r)m.push(`geladas+abertas+consumidas+fechadas = ${sm}, mas foram recebidas ${r}`);
 if(i.ret!==""&&nn(i.ret)!==r)m.push(`devolvidas ${nn(i.ret)} ≠ recebidas ${r}`);if(nn(i.gel)>0&&!(i.gp||[]).length)m.push("sem foto das geladas");if(nn(i.fec)>0&&!(i.fp||[]).length)m.push("sem foto das fechadas")}
@@ -366,7 +366,8 @@ function tR(e){let h=`<p class="hint">Confira o que chegou do casal: informe a q
 <div id="addbox" class="card" style="display:none"><div class="row"><input id="aq" inputmode="numeric" placeholder="Qtd" style="max-width:80px"><input id="an" placeholder="Item"></div><input id="as" list="secs" placeholder="Categoria (Cerimônia ou Festa)" class="note"><datalist id="secs"><option value="Cerimônia"><option value="Festa"><option value="Itens pessoais"></datalist><button class="btn full" id="aok" style="margin-top:8px">Adicionar</button></div><div style="height:10px"></div>`;
 if(!e.items.length)h+='<p class="hint">Nenhum item ainda. Importe o PDF do roteiro, cole a lista ou adicione manualmente.</p>';
 else{const s=stats(e);h+=`<div class="card"><b>${s.r}/${s.n}</b> conferidos no recebimento<div class="bar"><i style="width:${Math.round(s.r/s.n*100)}%"></i></div></div>`}
-const g=groupSecs(e.items);secOrder(g.keys()).forEach(sec=>{const arr=g.get(sec);h+=`<div class="h">${esc(sec)}<span>${arr.filter(i=>i.rcv!=="").length}/${arr.length}</span></div>`;
+if(e.items.some(i=>i.sec!==PERSONAL&&isBev(i)))h+='<p class="hint" style="margin:0 0 8px">🍾 As <b>bebidas</b> são conferidas em <b>A&B › Checklist bebidas</b> (já vêm preenchidas com o previsto).</p>';
+const g=groupSecs(e.items.filter(i=>i.sec===PERSONAL||!isBev(i)));secOrder(g.keys()).forEach(sec=>{const arr=g.get(sec);h+=`<div class="h">${esc(sec)}<span>${arr.filter(i=>i.rcv!=="").length}/${arr.length}</span></div>`;
 arr.forEach(i=>{h+=`<div class="card" data-l="items" data-id="${i.id}"><div class="top"><input class="q" data-f="qty" inputmode="numeric" value="${esc(i.qty)}" title="Quantidade prevista"><input data-f="name" value="${esc(i.name)}"><button class="x" data-xi title="Excluir item">×</button></div>
 <div class="qrow"><label>Recebida</label><input class="qn" data-f="rcv" data-live="1" inputmode="numeric" value="${esc(i.rcv)}"><button class="btn sec sm" data-eq style="display:inline-block">= previsto</button><button class="chip ${i.av?"on":""}" data-av>Avaria</button><span class="dd">${diffRec(i.qty,i.rcv)}</span></div>
 ${strip(i.rp)}<input class="note" data-f="rn" value="${esc(i.rn)}" placeholder="Observação / quem entregou"></div>`})});return h}
@@ -407,19 +408,23 @@ c.querySelector("[data-eq]").onclick=()=>keep((async()=>{o.ret=String(o.rcv!==""
 /* ============ aba Buffet (fotos dos serviços) ============ */
 const SERVS=["Bar de drinks — início do serviço","Shot (se houver)","Welcome drink","Coquetel","Jantar","Sobremesa","Serviço em ilha","Lanchinho da madrugada","Café"];
 const nn=v=>num(v)||0;
-const bevList=e=>e.items.filter(i=>i.sec!==PERSONAL&&isBev(i)&&nn(i.rcv)>0);
+const bevList=e=>e.items.filter(i=>i.sec!==PERSONAL&&isBev(i));
 const bevChk=i=>{const sm=nn(i.gel)+nn(i.abe)+nn(i.con)+nn(i.fec),r=nn(i.rcv);return `<span class="diff ${sm===r?"ok":"bad"}">${sm===r?"✓ ":""}Soma ${sm} de ${r} recebidas</span>`};
 function tBev(e){const L=bevList(e);let h='<div class="h" style="margin-top:0">🍾 Checklist bebidas</div>';
-if(!L.length)return h+'<p class="hint">Nenhuma bebida recebida ainda. Registre a quantidade recebida na aba “Recebido”.</p><div class="h">Alimentos e bebidas — serviços</div>';
-h+='<p class="hint" style="margin-top:0">Informe quanto voltou de cada bebida. A soma de geladas + abertas + consumidas + fechadas precisa dar a quantidade recebida. Foto só é obrigatória para geladas e fechadas quando houver.</p>';
-L.forEach(i=>{i.gp=i.gp||[];i.fp=i.fp||[];
-h+=`<div class="card" data-l="items" data-id="${i.id}"><div style="font-weight:700">${esc(i.name)}</div><div class="ref">Recebida <b>${esc(i.rcv)}</b></div>
+if(!L.length)return h+'<p class="hint">Nenhuma bebida na lista. Ao importar o checklist, as bebidas aparecem aqui.</p><div class="h">Alimentos e bebidas — serviços</div>';
+h+='<p class="hint" style="margin-top:0"><b>1) Recebimento:</b> já vem preenchido com o previsto; ajuste se chegou diferente e fotografe. <b>2) Devolução:</b> geladas + abertas + consumidas + fechadas precisa dar a quantidade recebida. Foto só é obrigatória para geladas e fechadas quando houver.</p>';
+L.forEach(i=>{if(i.rcv===""&&!(e.fin&&e.fin.r)){i.rcv=String(i.qty);e.__pf=true}i.rp=i.rp||[];i.gp=i.gp||[];i.fp=i.fp||[];
+h+=`<div class="card" data-l="items" data-id="${i.id}"><div style="font-weight:700">${esc(i.name)}</div>
+<div data-g="r"><div class="ref">Previsto <b>${esc(i.qty)}</b></div>
+<div class="qrow"><label>Recebida</label><input class="qn" data-f="rcv" data-live="1" inputmode="numeric" value="${esc(i.rcv)}"><button class="btn sec sm" data-eq1 style="display:inline-block">= previsto</button><span class="dd1">${diffRec(i.qty,i.rcv)}</span></div>
+<label class="l">📷 Foto do recebimento (obrigatória)</label>${strip(i.rp)}<input class="note" data-f="rn" value="${esc(i.rn)}" placeholder="Observação / quem entregou"></div>
+<div class="h" style="margin:12px 0 6px;font-size:13px">Devolução</div><div data-g="d">
 <div class="qrow"><label>Devolvida</label><input class="qn" data-f="ret" data-live="1" inputmode="numeric" value="${esc(i.ret)}"><button class="btn sec sm" data-eq style="display:inline-block">= recebida</button><span class="dd">${diffRet(i.rcv,i.ret)}</span></div>
 <div class="g5" style="grid-template-columns:repeat(4,1fr)">${[["gel","Geladas"],["abe","Abertas"],["con","Consumidas"],["fec","Fechadas"]].map(([k,n])=>`<div><span>${n}</span><input data-f="${k}" data-live="1" inputmode="numeric" value="${esc(i[k])}"></div>`).join("")}</div>
 <div class="bchk" style="margin-top:6px">${bevChk(i)}</div>
 <div data-w="gel" style="${nn(i.gel)>0?"":"display:none"}"><label class="l">📷 Foto das geladas (obrigatória)</label>${strip(i.gp)}</div>
 <div data-w="fec" style="${nn(i.fec)>0?"":"display:none"}"><label class="l">📷 Foto das fechadas (obrigatória)</label>${strip(i.fp)}</div>
-<input class="note" data-f="dn" value="${esc(i.dn)}" placeholder="Observação da devolução"></div>`});
+<input class="note" data-f="dn" value="${esc(i.dn)}" placeholder="Observação da devolução"></div></div>`});
 return h+'<div class="h">Alimentos e bebidas — serviços</div>'}
 function tU(e){let h=tBev(e)+`<p class="hint">Registre com fotos como foi cada serviço de alimentos e bebidas. Use “Agora” para o horário de início e adicione a foto.</p><div class="chips">${SERVS.map(s=>`<button data-b="${esc(s)}">+ ${esc(s)}</button>`).join("")}<button data-b="">+ Outro</button></div>`;
 if(!e.buffet.length)h+='<p class="hint">Nenhum registro ainda.</p>';
@@ -427,9 +432,10 @@ e.buffet.forEach(b=>{h+=`<div class="card" data-l="buffet" data-id="${b.id}"><in
 <div class="tm" style="margin-top:10px"><div><label>Horário</label><input type="time" data-f="time" value="${esc(b.time)}"></div><button class="btn sec sm" data-now style="flex:none">Agora</button></div>
 ${strip(b.photos)}<input class="note" data-f="note" value="${esc(b.note)}" placeholder="Observação (o que estava bom, o que ajustar…)"></div>`});return h}
 function bU(e){app.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>keep((async()=>{e.buffet.push({id:uid(),kind:"servico",t:b.dataset.b,time:"",note:"",photos:[]});await save(e)})()));
-bindCards(e,(o,i,c)=>{if(c.dataset.l!=="items")return;const k=c.querySelector(".bchk");if(k)k.innerHTML=bevChk(o);const dd=c.querySelector(".dd");if(dd)dd.innerHTML=diffRet(o.rcv,o.ret);c.querySelectorAll("[data-w]").forEach(w=>{w.style.display=nn(o[w.dataset.w])>0?"":"none"})});
-app.querySelectorAll(".card[data-l=items]").forEach(c=>{const o=e.items.find(x=>x.id===c.dataset.id);const q=c.querySelector("[data-eq]");if(q)q.onclick=()=>keep((async()=>{o.ret=String(o.rcv!==""?o.rcv:o.qty);await save(e)})())});
-if(e.fin&&e.fin.d)app.querySelectorAll(".card[data-l=items] input,.card[data-l=items] button").forEach(x=>{x.disabled=true});
+if(e.__pf){delete e.__pf;save(e)}
+bindCards(e,(o,i,c)=>{if(c.dataset.l!=="items")return;const k=c.querySelector(".bchk");if(k)k.innerHTML=bevChk(o);const dd=c.querySelector(".dd");if(dd)dd.innerHTML=diffRet(o.rcv,o.ret);const d1=c.querySelector(".dd1");if(d1)d1.innerHTML=diffRec(o.qty,o.rcv);c.querySelectorAll("[data-w]").forEach(w=>{w.style.display=nn(o[w.dataset.w])>0?"":"none"})});
+app.querySelectorAll(".card[data-l=items]").forEach(c=>{const o=e.items.find(x=>x.id===c.dataset.id);const q=c.querySelector("[data-eq]");if(q)q.onclick=()=>keep((async()=>{o.ret=String(o.rcv!==""?o.rcv:o.qty);await save(e)})());const q1=c.querySelector("[data-eq1]");if(q1)q1.onclick=()=>keep((async()=>{o.rcv=String(o.qty);await save(e)})())});
+[["r",e.fin&&e.fin.r],["d",e.fin&&e.fin.d]].forEach(([g,lk])=>{if(lk)app.querySelectorAll(`.card[data-l=items] [data-g=${g}] input,.card[data-l=items] [data-g=${g}] button`).forEach(x=>{x.disabled=true})});
 app.querySelectorAll(".card[data-l=buffet]").forEach(c=>{const o=e.buffet.find(x=>x.id===c.dataset.id);
 c.querySelector("[data-now]").onclick=()=>keep((async()=>{o.time=nowHM();await save(e)})())})}
 
@@ -586,16 +592,19 @@ for(const e of EVENTS){e.dirty=true;await put("ev",e.id,e)}toast("Salvo");schedu
 /* ============ início ============ */
 /* link direto do evento: envia para a nuvem e gera um endereço que abre este evento em qualquer aparelho */
 async function shareLink(e){
-if(!navigator.onLine)return toast("Sem internet: conecte para gerar o link");
-toast("Enviando o evento para a nuvem…");e.dirty=true;e.rev=(e.rev||0)+1;await put("ev",e.id,e);
-for(let i=0;i<40&&(SY.busy||e.dirty);i++){if(!SY.busy)await syncAll();else await new Promise(r=>setTimeout(r,500));if(e.sync==="err")break}
-if(e.dirty||e.sync==="err")return toast("Não consegui enviar agora. Tente de novo com internet.");
 const url=location.origin+location.pathname+"#evento="+encodeURIComponent(e.id);
-const d=modal(`<b>Link do evento</b><p class="hint">Mande este link para a equipe. Quem abrir entra direto em <b>${esc(e.couple)}</b>.</p><input id="lk" readonly value="${esc(url)}" style="width:100%"><div class="row" style="margin-top:10px"><button class="btn sec" data-n>Fechar</button><button class="btn sec" data-c>Copiar</button>${navigator.share?'<button class="btn" data-s>Enviar…</button>':""}</div>`);
-const inp=d.querySelector("#lk");setTimeout(()=>{try{inp.focus();inp.select()}catch(_){}},50);
+const d=modal(`<b>Link do evento</b><p class="hint">Mande este link para a equipe. Quem abrir entra direto em <b>${esc(e.couple)}</b>.</p><input id="lk" readonly value="${esc(url)}" style="width:100%"><div class="hint" id="lks" style="margin-top:8px"></div><div class="row" style="margin-top:10px"><button class="btn sec" data-n>Fechar</button><button class="btn sec" data-c>Copiar</button>${navigator.share?'<button class="btn" data-s>Enviar…</button>':""}</div>`);
+const inp=d.querySelector("#lk"),st=d.querySelector("#lks");
 d.querySelector("[data-n]").onclick=()=>d.remove();
 d.querySelector("[data-c]").onclick=async()=>{try{await navigator.clipboard.writeText(url);toast("Link copiado")}catch(_){try{inp.focus();inp.select();inp.setSelectionRange(0,9999);document.execCommand("copy");toast("Link copiado")}catch(__){toast("Segure no link e escolha Copiar")}}};
-const sb=d.querySelector("[data-s]");if(sb)sb.onclick=async()=>{try{await navigator.share({title:"Checklist: "+e.couple,text:"Abrir o evento "+e.couple+" no checklist",url})}catch(_){}}}
+const sb=d.querySelector("[data-s]");if(sb)sb.onclick=async()=>{try{await navigator.share({title:"Checklist: "+e.couple,text:"Abrir o evento "+e.couple+" no checklist",url})}catch(_){}};
+if(!navigator.onLine){st.innerHTML='<b style="color:var(--bad)">Sem internet:</b> o link só funciona para a equipe depois que o evento for enviado à nuvem.';return}
+st.textContent="⏳ Enviando o evento para a nuvem… você já pode copiar, mas espere o ✓ antes de mandar.";
+e.dirty=true;e.rev=(e.rev||0)+1;await put("ev",e.id,e);
+for(let i=0;i<60&&(SY.busy||e.dirty);i++){if(!SY.busy)await syncAll();else await new Promise(r=>setTimeout(r,500));if(e.sync==="err")break}
+if(!d.isConnected)return;
+if(e.dirty||e.sync==="err")st.innerHTML='<b style="color:var(--bad)">Não consegui enviar agora.</b> Tente de novo com internet; sem isso o link não abre para a equipe.';
+else st.innerHTML='<b style="color:var(--ok,#1a7f37)">✓ Evento na nuvem. Pode mandar o link.</b>'}
 async function openFromLink(){const m=location.hash.match(/^#evento=(.+)$/);if(!m)return false;const id=decodeURIComponent(m[1]);try{localStorage.setItem("equipe","1")}catch(_){}
 history.replaceState(null,"",location.pathname+location.search);
 const ex=EVENTS.find(x=>x.id===id);
