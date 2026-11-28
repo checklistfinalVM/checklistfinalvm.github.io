@@ -569,8 +569,11 @@ toast("Enviando o evento para a nuvem…");e.dirty=true;e.rev=(e.rev||0)+1;await
 for(let i=0;i<40&&(SY.busy||e.dirty);i++){if(!SY.busy)await syncAll();else await new Promise(r=>setTimeout(r,500));if(e.sync==="err")break}
 if(e.dirty||e.sync==="err")return toast("Não consegui enviar agora. Tente de novo com internet.");
 const url=location.origin+location.pathname+"#evento="+encodeURIComponent(e.id);
-try{if(navigator.share){await navigator.share({title:"Checklist: "+e.couple,text:"Abrir o evento "+e.couple+" no checklist",url});return}}catch(err){if(err&&err.name==="AbortError")return}
-try{await navigator.clipboard.writeText(url);toast("Link copiado. É só enviar para a equipe.")}catch(_){prompt("Copie o link do evento:",url)}}
+const d=modal(`<b>Link do evento</b><p class="hint">Mande este link para a equipe. Quem abrir entra direto em <b>${esc(e.couple)}</b>.</p><input id="lk" readonly value="${esc(url)}" style="width:100%"><div class="row" style="margin-top:10px"><button class="btn sec" data-n>Fechar</button><button class="btn sec" data-c>Copiar</button>${navigator.share?'<button class="btn" data-s>Enviar…</button>':""}</div>`);
+const inp=d.querySelector("#lk");setTimeout(()=>{try{inp.focus();inp.select()}catch(_){}},50);
+d.querySelector("[data-n]").onclick=()=>d.remove();
+d.querySelector("[data-c]").onclick=async()=>{try{await navigator.clipboard.writeText(url);toast("Link copiado")}catch(_){try{inp.focus();inp.select();inp.setSelectionRange(0,9999);document.execCommand("copy");toast("Link copiado")}catch(__){toast("Segure no link e escolha Copiar")}}};
+const sb=d.querySelector("[data-s]");if(sb)sb.onclick=async()=>{try{await navigator.share({title:"Checklist: "+e.couple,text:"Abrir o evento "+e.couple+" no checklist",url})}catch(_){}}}
 async function openFromLink(){const m=location.hash.match(/^#evento=(.+)$/);if(!m)return false;const id=decodeURIComponent(m[1]);try{localStorage.setItem("equipe","1")}catch(_){}
 history.replaceState(null,"",location.pathname+location.search);
 const ex=EVENTS.find(x=>x.id===id);
