@@ -581,7 +581,7 @@ toast("Abrindo evento…");try{const e=await importRemote(id);go({n:"ev",id:e.id
 EVENTS.forEach(initEv);
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(_){}
 try{if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").catch(()=>{});navigator.serviceWorker.ready.then(()=>{swReady=true;const o=$("#off");if(o)o.textContent="✓ Pronto para uso sem internet neste aparelho."}).catch(()=>{})}}catch(_){}
-scheduleSync(2500);render();openFromLink()})();
+scheduleSync(2500);render();openFromLink();addEventListener("hashchange",openFromLink);addEventListener("pageshow",ev=>{if(ev.persisted)openFromLink()})})();
 </script>
 </body>
 </html>
