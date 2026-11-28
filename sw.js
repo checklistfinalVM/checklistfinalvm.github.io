@@ -1,5 +1,5 @@
 /* Service worker: guarda o app no aparelho para abrir sem internet. */
-const CACHE = "checklist-v7"; // troque o número ao publicar uma nova versão
+const CACHE = "checklist-v8"; // troque o número ao publicar uma nova versão
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest", "./config.js",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
@@ -18,22 +18,23 @@ self.addEventListener("activate", e => {
   );
 });
 
-// Cache primeiro (rápido e offline); com internet, atualiza em segundo plano.
+// Com internet: busca sempre a versão mais nova (e guarda para o offline).
+// Sem internet: usa o que está guardado no aparelho.
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
   e.respondWith(
     caches.open(CACHE).then(async cache => {
-      const hit = await cache.match(req, { ignoreSearch: true });
-      const net = fetch(req).then(res => {
+      try {
+        const res = await fetch(req, { cache: "no-store" });
         if (res && res.ok) cache.put(req, res.clone());
         return res;
-      }).catch(() => null);
-      if (hit) { e.waitUntil(net); return hit; }
-      const res = await net;
-      if (res) return res;
-      if (req.mode === "navigate") return (await cache.match("./index.html")) || Response.error();
-      return Response.error();
+      } catch (_) {
+        const hit = await cache.match(req, { ignoreSearch: true });
+        if (hit) return hit;
+        if (req.mode === "navigate") return (await cache.match("./index.html")) || Response.error();
+        return Response.error();
+      }
     })
   );
 });
