@@ -238,6 +238,9 @@ app.querySelector("[data-sigok]").onclick=async()=>{if(!any)return toast("Faça 
 else{const c=app.querySelector("[data-sigclr]");if(c)c.onclick=async()=>{if(!await ask("Apagar a assinatura e assinar de novo?","Apagar"))return;delete e.sig[t];await save(e);render()}}}
 function bindFin(e,t){const b=$("#fin");if(!b)return;b.onclick=async()=>{
 if(!(e.who[AREA[t].k]||"").trim())return toast("Informe o responsável no topo antes de finalizar");
+if(t==="r"){const falta=e.items.filter(i=>i.sec!==PERSONAL).map(i=>{const m=[];if(i.rcv==="")m.push("sem conferência");if(!(i.rp||[]).length&&String(i.rcv).trim()!=="0")m.push("sem foto");return m.length?{i,m}:null}).filter(Boolean);
+if(!e.items.length)return toast("Não há itens no recebimento");
+if(falta.length){const d=modal(`<b>Não dá para finalizar o recebimento</b><p class="hint">Todo item precisa estar conferido (quantidade recebida) e com foto. Faltam ${falta.length} de ${e.items.filter(i=>i.sec!==PERSONAL).length}:</p><div style="max-height:45vh;overflow:auto;font-size:14px">${falta.slice(0,40).map(({i,m})=>`<div style="padding:5px 0;border-bottom:1px solid var(--line)"><b>${esc(i.qty)}× ${esc(i.name||"(sem nome)")}</b> <span style="color:var(--bad)">— ${m.join(" e ")}</span></div>`).join("")}${falta.length>40?`<p class="hint">…e mais ${falta.length-40}.</p>`:""}</div><button class="btn full" data-ok style="margin-top:10px">Entendi</button>`);d.querySelector("[data-ok]").onclick=()=>d.remove();return}}
 if(!e.sig[t])return toast("Assine antes de finalizar");
 if(!await ask("Finalizar "+AREA[t].n.toLowerCase()+"? Depois disso não poderá ser editado.","Finalizar"))return;
 e.fin[t]=Date.now();await save(e);toast("Finalizado");render();scrollTo(0,0)}}
