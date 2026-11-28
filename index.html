@@ -358,12 +358,16 @@ function tR(e){let h=`<p class="hint">Confira o que chegou do casal: informe a q
 if(!e.items.length)h+='<p class="hint">Nenhum item ainda. Importe o PDF do roteiro, cole a lista ou adicione manualmente.</p>';
 else{const s=stats(e);h+=`<div class="card"><b>${s.r}/${s.n}</b> conferidos no recebimento<div class="bar"><i style="width:${Math.round(s.r/s.n*100)}%"></i></div></div>`}
 const g=groupSecs(e.items);secOrder(g.keys()).forEach(sec=>{const arr=g.get(sec);h+=`<div class="h">${esc(sec)}<span>${arr.filter(i=>i.rcv!=="").length}/${arr.length}</span></div>`;
-arr.forEach(i=>{h+=`<div class="card" data-l="items" data-id="${i.id}"><div class="top"><input class="q" data-f="qty" inputmode="numeric" value="${esc(i.qty)}" title="Quantidade prevista"><input data-f="name" value="${esc(i.name)}"></div>
+arr.forEach(i=>{h+=`<div class="card" data-l="items" data-id="${i.id}"><div class="top"><input class="q" data-f="qty" inputmode="numeric" value="${esc(i.qty)}" title="Quantidade prevista"><input data-f="name" value="${esc(i.name)}"><button class="x" data-xi title="Excluir item">×</button></div>
 <div class="qrow"><label>Recebida</label><input class="qn" data-f="rcv" data-live="1" inputmode="numeric" value="${esc(i.rcv)}"><button class="btn sec sm" data-eq style="display:inline-block">= previsto</button><button class="chip ${i.av?"on":""}" data-av>Avaria</button><span class="dd">${diffRec(i.qty,i.rcv)}</span></div>
 ${strip(i.rp)}<input class="note" data-f="rn" value="${esc(i.rn)}" placeholder="Observação / quem entregou"></div>`})});return h}
 function bR(e){bindImport(e,"items");
 $("#addb").onclick=()=>{const b=$("#addbox");b.style.display=b.style.display==="none"?"block":"none"};
 $("#aok").onclick=()=>{const n=$("#an").value.trim();if(!n)return toast("Informe o item");keep((async()=>{e.items.push({id:uid(),sec:secFor($("#as").value,n),name:cap(n),qty:$("#aq").value.trim()||"1",rcv:"",ret:"",av:false,rp:[],dp:[],rn:"",dn:"",dto:""});await save(e)})())};
+app.querySelectorAll("[data-xi]").forEach(b=>b.onclick=async()=>{const o=e.items.find(x=>x.id===b.closest(".card").dataset.id);if(!o)return;
+if(["r","d"].some(a=>e.fin[a]))return toast("Esta área está finalizada. Reabra a edição primeiro.");
+if(!await requirePass("Senha para excluir o item"))return;
+for(const p of photoIds(o))await del("ph",p);e.items=e.items.filter(x=>x!==o);await save(e);toast("Item excluído");keep();});
 bindCards(e,(o,i,c)=>{if(i.dataset.f==="rcv"||i.dataset.f==="qty")c.querySelector(".dd").innerHTML=diffRec(o.qty,o.rcv)});
 app.querySelectorAll(".card[data-l=items]").forEach(c=>{const o=e.items.find(x=>x.id===c.dataset.id);
 c.querySelector("[data-eq]").onclick=()=>keep((async()=>{o.rcv=String(o.qty);await save(e)})());
