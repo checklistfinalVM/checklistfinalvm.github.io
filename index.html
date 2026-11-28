@@ -168,14 +168,15 @@ const normSec=s=>{s=String(s||"").trim();if(!s||/^geral$/i.test(s))return"Festa"
 const SECORD=["Cerimônia","Festa","Bebidas"];
 const secOrder=keys=>[...keys].sort((a,b)=>{const r=x=>x===PERSONAL?99:(SECORD.indexOf(x)>=0?SECORD.indexOf(x):50);return r(a)-r(b)});
 const BEV=/(u[ií]sque|whisky|espumante|vinho|cerveja|cacha[cç]a|vodka|\bgin\b|licor|champanhe|bebida|drink|destilado|tequila|\brum\b)/i;
-const isBev=i=>i.bev!==undefined?i.bev:BEV.test(i.name||"");
+const NOTBEV=/(menu|card[aá]pio|papelaria|plaquinha)/i;
+const isBev=i=>i.bev!==undefined?i.bev:(BEV.test(i.name||"")&&!NOTBEV.test(i.name||""));
 /* ao enviar a lista: setoriza sempre em Cerimônia, Festa ou Bebidas (itens pessoais ficam à parte) */
-const secFor=(sec,name)=>{const x=normSec(sec);if(x===PERSONAL)return x;if(BEV.test(name||""))return"Bebidas";return x==="Cerimônia"||x==="Bebidas"?x:"Festa"};
+const secFor=(sec,name)=>{const x=normSec(sec);if(x===PERSONAL)return x;if(BEV.test(name||"")&&!NOTBEV.test(name||""))return"Bebidas";if(x==="Bebidas"&&NOTBEV.test(name||""))return"Festa";return x==="Cerimônia"||x==="Bebidas"?x:"Festa"};
 const BEBIDAS=["Uísque","Espumante","Vinho","Cerveja","Cachaça","Destilado"];
 const AREA={r:{k:"itens",n:"Recebimento"},d:{k:"itens",n:"Devolução"},u:{k:"buffet",n:"A&B (Alimentos e Bebidas)"},c:{k:"cron",n:"Cronograma"},o:{k:"ocorr",n:"Ocorrências"}};
 const DEFAULT_CRON="Victoria Medeiros";
 function initEv(e){e.who=e.who||{};e.sig=e.sig||{};e.fin=e.fin||{};if(e.who.cron===undefined)e.who.cron=DEFAULT_CRON;
-["items","drinks","breaks","extras","lost","buffet","sched"].forEach(k=>e[k]=e[k]||[]);e.items.forEach(i=>{i.sec=normSec(i.sec)})}
+["items","drinks","breaks","extras","lost","buffet","sched"].forEach(k=>e[k]=e[k]||[]);e.items.forEach(i=>{i.sec=normSec(i.sec);if(i.sec==="Bebidas"&&NOTBEV.test(i.name||""))i.sec="Festa"})}
 function teamNames(){const n=new Set();try{JSON.parse(localStorage.getItem("team")||"[]").forEach(x=>n.add(x))}catch(_){}EVENTS.forEach(e=>Object.values(e.who||{}).forEach(x=>x&&n.add(x)));return[...n].sort()}
 function rememberName(v){if(!v)return;try{const l=JSON.parse(localStorage.getItem("team")||"[]");if(!l.includes(v)){l.push(v);localStorage.setItem("team",JSON.stringify(l))}}catch(_){}}
 
@@ -414,7 +415,7 @@ function tBev(e){const L=bevList(e);let h='<div class="h" style="margin-top:0">�
 if(!L.length)return h+'<p class="hint">Nenhuma bebida na lista. Ao importar o checklist, as bebidas aparecem aqui.</p><div class="h">Alimentos e bebidas — serviços</div>';
 h+='<p class="hint" style="margin-top:0"><b>1) Recebimento:</b> já vem preenchido com o previsto; ajuste se chegou diferente e fotografe. <b>2) Devolução:</b> geladas + abertas + consumidas + fechadas precisa dar a quantidade recebida. Foto só é obrigatória para geladas e fechadas quando houver.</p>';
 L.forEach(i=>{if(i.rcv===""&&!(e.fin&&e.fin.r)){i.rcv=String(i.qty);e.__pf=true}i.rp=i.rp||[];i.gp=i.gp||[];i.fp=i.fp||[];
-h+=`<div class="card" data-l="items" data-id="${i.id}"><div style="font-weight:700">${esc(i.name)}</div>
+h+=`<div class="card" data-l="items" data-id="${i.id}"><div class="top"><div style="font-weight:700;flex:1">${esc(i.name)}</div><button class="x" data-xi title="Excluir item">×</button></div>
 <div data-g="r"><div class="ref">Previsto <b>${esc(i.qty)}</b></div>
 <div class="qrow"><label>Recebida</label><input class="qn" data-f="rcv" data-live="1" inputmode="numeric" value="${esc(i.rcv)}"><button class="btn sec sm" data-eq1 style="display:inline-block">= previsto</button><span class="dd1">${diffRec(i.qty,i.rcv)}</span></div>
 <label class="l">📷 Foto do recebimento (obrigatória)</label>${strip(i.rp)}<input class="note" data-f="rn" value="${esc(i.rn)}" placeholder="Observação / quem entregou"></div>
@@ -433,6 +434,10 @@ e.buffet.forEach(b=>{h+=`<div class="card" data-l="buffet" data-id="${b.id}"><in
 ${strip(b.photos)}<input class="note" data-f="note" value="${esc(b.note)}" placeholder="Observação (o que estava bom, o que ajustar…)"></div>`});return h}
 function bU(e){app.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>keep((async()=>{e.buffet.push({id:uid(),kind:"servico",t:b.dataset.b,time:"",note:"",photos:[]});await save(e)})()));
 if(e.__pf){delete e.__pf;save(e)}
+app.querySelectorAll("[data-xi]").forEach(b=>b.onclick=async()=>{const o=e.items.find(x=>x.id===b.closest(".card").dataset.id);if(!o)return;
+if(["r","d"].some(a=>e.fin[a]))return toast("Esta área está finalizada. Reabra a edição primeiro.");
+if(!await requirePass("Senha para excluir o item"))return;
+for(const p of photoIds(o))await del("ph",p);e.items=e.items.filter(x=>x!==o);await save(e);toast("Item excluído");keep()});
 bindCards(e,(o,i,c)=>{if(c.dataset.l!=="items")return;const k=c.querySelector(".bchk");if(k)k.innerHTML=bevChk(o);const dd=c.querySelector(".dd");if(dd)dd.innerHTML=diffRet(o.rcv,o.ret);const d1=c.querySelector(".dd1");if(d1)d1.innerHTML=diffRec(o.qty,o.rcv);c.querySelectorAll("[data-w]").forEach(w=>{w.style.display=nn(o[w.dataset.w])>0?"":"none"})});
 app.querySelectorAll(".card[data-l=items]").forEach(c=>{const o=e.items.find(x=>x.id===c.dataset.id);const q=c.querySelector("[data-eq]");if(q)q.onclick=()=>keep((async()=>{o.ret=String(o.rcv!==""?o.rcv:o.qty);await save(e)})());const q1=c.querySelector("[data-eq1]");if(q1)q1.onclick=()=>keep((async()=>{o.rcv=String(o.qty);await save(e)})())});
 [["r",e.fin&&e.fin.r],["d",e.fin&&e.fin.d]].forEach(([g,lk])=>{if(lk)app.querySelectorAll(`.card[data-l=items] [data-g=${g}] input,.card[data-l=items] [data-g=${g}] button`).forEach(x=>{x.disabled=true})});
