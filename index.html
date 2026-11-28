@@ -204,17 +204,18 @@ const TABS=[["r","📦 Recebido"],["d","↩️ Devolvido"],["u","🍽 Buffet"],[
 function render(){REG={};regN=0;({home:rHome,new:rNew,ev:rEv,more:rMore,imp:rImp,rep:rRep,cfg:rCfg,cloud:rCloud}[view.n])()}
 const stats=e=>({n:e.items.length,r:e.items.filter(i=>i.rcv!=="").length,d:e.items.filter(i=>i.ret!=="").length});
 
+const isTeam=()=>{try{return localStorage.getItem("equipe")==="1"}catch(_){return false}};
 function rHome(){setHd("Checklist de Eventos");
-let h='<button class="btn full" id="nw">+ Novo evento</button><div style="height:12px"></div>';
+let h=isTeam()?'<p class="hint" style="margin:0 0 10px">Modo equipe: só a Victoria cria eventos. <a href="#" id="tm" style="color:inherit">sair</a></p>':'<button class="btn full" id="nw">+ Novo evento</button><div style="height:12px"></div>';
 if(!EVENTS.length)h+='<p class="hint">Nenhum evento ainda. Crie um e importe o checklist do roteiro (PDF) ou cole a lista.</p>';
 EVENTS.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).forEach(e=>{const s=stats(e);
 h+=`<button class="card ev" data-id="${e.id}" style="position:relative">${cfg().url?`<span data-lk="${e.id}" title="Link do evento (para a equipe)" role="button" style="position:absolute;top:8px;right:10px;font-size:17px;padding:4px 6px;opacity:.7">🔗</span>`:""}<b>${esc(e.couple)}</b><small>${esc(fmtDate(e.date))}${e.venue?" · "+esc(e.venue):""}</small>
 <div class="sum"><span>Recebidos: <b>${s.r}/${s.n}</b></span><span>Devolvidos: <b>${s.d}/${s.n}</b></span></div>${syncTxt(e)?`<div class="sy" data-id="${e.id}" style="font-size:12px;color:var(--mut);margin-top:6px">${esc(syncTxt(e))}</div>`:""}<div class="bar"><i style="width:${s.n?Math.round((s.r+s.d)/(2*s.n)*100):0}%"></i></div></button>`});
 h+=`${cfg().url?'<button class="btn sec sm full" id="cl" style="margin-top:8px">☁ Histórico na nuvem (todos os celulares)</button>':""}<div class="row" style="margin-top:8px"><button class="btn sec sm" id="cf">☁ Ajustes de envio</button><button class="btn sec sm" id="mr">Backup / restaurar</button></div>${cfg().url?"":'<p class="hint">O envio para a planilha da equipe ainda não está configurado.</p>'}<p class="hint" id="off">${swReady?"✓ Pronto para uso sem internet neste aparelho.":"Abra uma vez com internet para deixar pronto para uso offline."}</p>`;
-app.innerHTML=h;$("#nw").onclick=()=>go({n:"new"});$("#mr").onclick=()=>go({n:"more"});$("#cf").onclick=()=>go({n:"cfg"});const cl=$("#cl");if(cl)cl.onclick=()=>go({n:"cloud"});
+app.innerHTML=h;const nw=$("#nw");if(nw)nw.onclick=()=>go({n:"new"});const tm=$("#tm");if(tm)tm.onclick=async ev=>{ev.preventDefault();if(!passHash())return toast("Só a Victoria pode sair do modo equipe");if(await requirePass("Senha para sair do modo equipe")){try{localStorage.removeItem("equipe")}catch(_){}render()}};$("#mr").onclick=()=>go({n:"more"});$("#cf").onclick=()=>go({n:"cfg"});const cl=$("#cl");if(cl)cl.onclick=()=>go({n:"cloud"});
 app.querySelectorAll(".ev").forEach(b=>b.onclick=()=>go({n:"ev",id:b.dataset.id,tab:"r"}));app.querySelectorAll("[data-lk]").forEach(l=>l.onclick=ev=>{ev.stopPropagation();const e=EVENTS.find(x=>x.id===l.dataset.lk);if(e)shareLink(e)})}
 
-function rNew(){setHd("Novo evento",{n:"home"});
+function rNew(){if(isTeam()){toast("Só a Victoria cria eventos");return go({n:"home"})}setHd("Novo evento",{n:"home"});
 app.innerHTML=`<div class="card"><label class="l">Casal *</label><input id="c" placeholder="Ex.: Beatriz & Thairony"><label class="l">Data do evento</label><input id="d" type="date">
 <label class="l">Local</label><input id="v" placeholder="Ex.: Reserva Maranhão"><label class="l">Responsável da equipe</label><input id="r" placeholder="Seu nome"></div><button class="btn full" id="ok">Criar</button>`;
 $("#ok").onclick=async()=>{const c=$("#c").value.trim();if(!c)return toast("Informe o nome do casal");
@@ -570,7 +571,7 @@ if(e.dirty||e.sync==="err")return toast("Não consegui enviar agora. Tente de no
 const url=location.origin+location.pathname+"#evento="+encodeURIComponent(e.id);
 try{if(navigator.share){await navigator.share({title:"Checklist: "+e.couple,text:"Abrir o evento "+e.couple+" no checklist",url});return}}catch(err){if(err&&err.name==="AbortError")return}
 try{await navigator.clipboard.writeText(url);toast("Link copiado. É só enviar para a equipe.")}catch(_){prompt("Copie o link do evento:",url)}}
-async function openFromLink(){const m=location.hash.match(/^#evento=(.+)$/);if(!m)return false;const id=decodeURIComponent(m[1]);
+async function openFromLink(){const m=location.hash.match(/^#evento=(.+)$/);if(!m)return false;const id=decodeURIComponent(m[1]);try{localStorage.setItem("equipe","1")}catch(_){}
 history.replaceState(null,"",location.pathname+location.search);
 const ex=EVENTS.find(x=>x.id===id);
 if(!cfg().url){toast("Este aparelho ainda não está configurado para a nuvem");return false}
