@@ -216,7 +216,7 @@ if(!EVENTS.length)h+='<p class="hint">Nenhum evento ainda. Crie um e importe o c
 EVENTS.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).forEach(e=>{const s=stats(e);
 h+=`<button class="card ev" data-id="${e.id}" style="position:relative">${cfg().url?`<span data-lk="${e.id}" title="Link do evento (para a equipe)" role="button" style="position:absolute;top:8px;right:10px;font-size:17px;padding:4px 6px;opacity:.7">🔗</span>`:""}<b>${esc(e.couple)}</b><small>${esc(fmtDate(e.date))}${e.venue?" · "+esc(e.venue):""}</small>
 <div class="sum"><span>Recebidos: <b>${s.r}/${s.n}</b></span><span>Devolvidos: <b>${s.d}/${s.n}</b></span></div>${syncTxt(e)?`<div class="sy" data-id="${e.id}" style="font-size:12px;color:var(--mut);margin-top:6px">${esc(syncTxt(e))}</div>`:""}<div class="bar"><i style="width:${s.n?Math.round((s.r+s.d)/(2*s.n)*100):0}%"></i></div></button>`});
-h+=`${cfg().url?'<button class="btn sec sm full" id="cl" style="margin-top:8px">☁ Histórico na nuvem (todos os celulares)</button>':""}<div class="row" style="margin-top:8px"><button class="btn sec sm" id="cf">☁ Ajustes de envio</button><button class="btn sec sm" id="mr">Backup / restaurar</button></div>${cfg().url?"":'<p class="hint">O envio para a planilha da equipe ainda não está configurado.</p>'}<p class="hint" id="off">${swReady?"✓ Pronto para uso sem internet neste aparelho.":"Abra uma vez com internet para deixar pronto para uso offline."}</p><p class="hint" style="text-align:center;opacity:.6">Versão do app: 39</p>`;
+h+=`${cfg().url?'<button class="btn sec sm full" id="cl" style="margin-top:8px">☁ Histórico na nuvem (todos os celulares)</button>':""}<div class="row" style="margin-top:8px"><button class="btn sec sm" id="cf">☁ Ajustes de envio</button><button class="btn sec sm" id="mr">Backup / restaurar</button></div>${cfg().url?"":'<p class="hint">O envio para a planilha da equipe ainda não está configurado.</p>'}<p class="hint" id="off">${swReady?"✓ Pronto para uso sem internet neste aparelho.":"Abra uma vez com internet para deixar pronto para uso offline."}</p><p class="hint" style="text-align:center;opacity:.6">Versão do app: 40</p>`;
 app.innerHTML=h;const nw=$("#nw");if(nw)nw.onclick=()=>go({n:"new"});const tm=$("#tm");if(tm)tm.onclick=async ev=>{ev.preventDefault();if(!passHash())return toast("Só a Victoria pode sair do modo equipe");if(await requirePass("Senha para sair do modo equipe")){try{localStorage.removeItem("equipe")}catch(_){}render()}};$("#mr").onclick=()=>go({n:"more"});$("#cf").onclick=()=>go({n:"cfg"});const cl=$("#cl");if(cl)cl.onclick=()=>go({n:"cloud"});
 app.querySelectorAll(".ev").forEach(b=>b.onclick=()=>go({n:"ev",id:b.dataset.id,tab:"r"}));app.querySelectorAll("[data-lk]").forEach(l=>l.onclick=ev=>{ev.stopPropagation();const e=EVENTS.find(x=>x.id===l.dataset.lk);if(e)shareLink(e)})}
 
@@ -254,10 +254,10 @@ if(falta.length){const d=modal(`<div style="background:var(--bad);color:#fff;mar
 if(t==="u"){const L=[];
 for(const [n,re] of REQ_AB){const any=reqAny(e,re);if(!any)L.push([n,["não registrado"]]);else{const m=[];if(!any.time)m.push("sem horário");if(!(any.photos||[]).length&&!any.nf)m.push("sem foto");if(m.length)L.push([n,m])}}
 for(const i of bevList(e)){const m=[],r=nn(i.rcv),sm=nn(i.gel)+nn(i.abe)+nn(i.con)+nn(i.fec);
-if(i.rcv==="")m.push("recebimento não conferido");else if(r>0&&!(i.rp||[]).length&&!i.nfr)m.push("sem foto do recebimento");if(!i.ckr)m.push("falta o check do recebimento");
+if(i.rcv==="")m.push("recebimento não conferido");else if(r>0&&!(i.rp||[]).length)m.push("sem foto do recebimento");if(!i.ckr)m.push("falta o check do recebimento");
 if(r>0){
 if([i.gel,i.abe,i.con,i.fec].some(v=>v===""||v==null))m.push("preencha geladas, abertas, consumidas e fechadas (use 0)");else if(sm!==r)m.push(`geladas+abertas+consumidas+fechadas = ${sm}, mas foram recebidas ${r}`);
-if(nn(i.gel)>0&&!(i.gp||[]).length&&!i.nfg)m.push("sem foto das geladas");if(nn(i.fec)>0&&!(i.fp||[]).length&&!i.nff)m.push("sem foto das fechadas")}
+if(nn(i.gel)>0&&!(i.gp||[]).length)m.push("sem foto das geladas");if(nn(i.fec)>0&&!(i.fp||[]).length)m.push("sem foto das fechadas")}
 if(!i.ckd)m.push("falta o check da devolução");if(m.length)L.push([(i.qty||"")+"× "+(i.name||"bebida"),m])}
 if(L.length){const d=modal(`<div style="background:var(--bad);color:#fff;margin:-12px -12px 12px;padding:18px 12px;text-align:center;border-radius:14px 14px 0 0"><div style="font-size:46px;line-height:1">⚠️</div><div style="font-size:34px;font-weight:900;letter-spacing:.06em;line-height:1.1;margin-top:6px">ATENÇÃO</div><div style="font-size:18px;font-weight:700;margin-top:6px">A&B INCOMPLETO</div></div><p class="hint"><b>Não dá para finalizar o A&B.</b> Faltam horários e fotos dos serviços e/ou a conferência das bebidas (recebimento e devolução). Pendências: ${L.length}</p><div style="max-height:45vh;overflow:auto;font-size:14px">${L.slice(0,40).map(([n,m])=>`<div style="padding:5px 0;border-bottom:1px solid var(--line)"><b>${esc(n)}</b> <span style="color:var(--bad)">— ${m.map(esc).join("; ")}</span></div>`).join("")}</div><button class="btn full" data-ok style="margin-top:10px">Entendi</button>`);d.querySelector("[data-ok]").onclick=()=>d.remove();return}}
 const sg=await signModal(e,t);if(!sg)return;
@@ -441,7 +441,7 @@ const nrm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036
 const isDoneR=i=>i.rcv!==""&&((i.rp||[]).length>0||!!i.nfr||String(i.rcv).trim()==="0");
 const isDoneD=i=>i.ret!==""&&((i.dp||[]).length>0||!!i.nfd||String(i.ret).trim()==="0");
 const isDoneS=b=>!!b.time&&((b.photos||[]).length>0||!!b.nf);
-const isDoneB=i=>{const r=nn(i.rcv),sm=nn(i.gel)+nn(i.abe)+nn(i.con)+nn(i.fec);return i.rcv!==""&&(r===0||(i.rp||[]).length>0||!!i.nfr)&&!!i.ckr&&!!i.ckd&&(r===0||(![i.gel,i.abe,i.con,i.fec].some(v=>v===""||v==null)&&sm===r&&(nn(i.gel)===0||(i.gp||[]).length>0||!!i.nfg)&&(nn(i.fec)===0||(i.fp||[]).length>0||!!i.nff)))};
+const isDoneB=i=>{const r=nn(i.rcv),sm=nn(i.gel)+nn(i.abe)+nn(i.con)+nn(i.fec);return i.rcv!==""&&(r===0||(i.rp||[]).length>0)&&!!i.ckr&&!!i.ckd&&(r===0||(![i.gel,i.abe,i.con,i.fec].some(v=>v===""||v==null)&&sm===r&&(nn(i.gel)===0||(i.gp||[]).length>0)&&(nn(i.fec)===0||(i.fp||[]).length>0)))};
 const nfBtn=(i,k)=>`<button class="chip ${i[k]?"on":""}" data-nf="${k}" style="margin-top:6px">${i[k]?"✓ ":""}Sem foto</button>`;
 let SHOWDONE=false,SQ={k:"",v:""};
 const sqGet=()=>SQ.k===(view.id+"|"+view.tab)?SQ.v:"";
@@ -475,13 +475,13 @@ L.forEach(i=>{if(i.rcv===""&&!(e.fin&&e.fin.r)){i.rcv=String(i.qty);e.__pf=true}
 h+=`<div class="card" data-l="items" data-id="${i.id}" data-nm="${esc(nrm(i.name))}" data-done="${isDoneB(i)?1:0}"><div class="top"><div style="font-weight:700;flex:1">${esc(i.name)}</div><button class="x" data-xi title="Excluir item">×</button></div>
 <div data-g="r"><div class="ref">Previsto <b>${esc(i.qty)}</b></div>
 <div class="qrow"><label>Recebida</label><input class="qn" data-f="rcv" data-live="1" inputmode="numeric" value="${esc(i.rcv)}"><button class="btn sec sm" data-eq1 style="display:inline-block">= previsto</button><span class="dd1">${diffRec(i.qty,i.rcv)}</span></div>
-<label class="l">📷 Foto do recebimento (obrigatória)</label>${strip(i.rp)}${nfBtn(i,"nfr")}<input class="note" data-f="rn" value="${esc(i.rn)}" placeholder="Observação / quem entregou"><button class="chip ${i.ckr?"on":""}" data-ck="ckr" style="margin-top:8px">${i.ckr?"✓":"☐"} Check recebimento</button></div>
+<label class="l">📷 Foto do recebimento (obrigatória)</label>${strip(i.rp)}<input class="note" data-f="rn" value="${esc(i.rn)}" placeholder="Observação / quem entregou"><button class="chip ${i.ckr?"on":""}" data-ck="ckr" style="margin-top:8px">${i.ckr?"✓":"☐"} Check recebimento</button></div>
 <div class="h" style="margin:12px 0 6px;font-size:13px">Devolução</div><div data-g="d">
 <div class="qrow"><label>Devolvida (geladas + abertas + fechadas)</label><b class="qn2" style="font-size:18px">${devSum(i)}</b></div>
 <div class="g5" style="grid-template-columns:repeat(4,1fr)">${[["gel","Geladas"],["abe","Abertas"],["con","Consumidas"],["fec","Fechadas"]].map(([k,n])=>`<div><span>${n}</span><input data-f="${k}" data-live="1" inputmode="numeric" value="${esc(i[k])}"></div>`).join("")}</div>
 <div class="bchk" style="margin-top:6px">${bevChk(i)}</div>
-<div data-w="gel" style="${nn(i.gel)>0?"":"display:none"}"><label class="l">📷 Foto das geladas (obrigatória)</label>${strip(i.gp)}${nfBtn(i,"nfg")}</div>
-<div data-w="fec" style="${nn(i.fec)>0?"":"display:none"}"><label class="l">📷 Foto das fechadas (obrigatória)</label>${strip(i.fp)}${nfBtn(i,"nff")}</div>
+<div data-w="gel" style="${nn(i.gel)>0?"":"display:none"}"><label class="l">📷 Foto das geladas (obrigatória)</label>${strip(i.gp)}</div>
+<div data-w="fec" style="${nn(i.fec)>0?"":"display:none"}"><label class="l">📷 Foto das fechadas (obrigatória)</label>${strip(i.fp)}</div>
 <input class="note" data-f="dn" value="${esc(i.dn)}" placeholder="Observação da devolução"><button class="chip ${i.ckd?"on":""}" data-ck="ckd" style="margin-top:8px">${i.ckd?"✓":"☐"} Check devolução</button></div></div>`});
 return h+'<div class="h">Alimentos e bebidas — serviços</div>'}
 function tU(e){let h=filterBar()+tBev(e)+reqBox(e)+`<p class="hint">Registre com fotos como foi cada serviço de alimentos e bebidas. Use “Agora” para o horário de início e adicione a foto.</p><div class="chips">${SERVS.map(s=>`<button data-b="${esc(s)}">+ ${esc(s)}</button>`).join("")}<button data-b="">+ Outro</button></div>`;
