@@ -216,7 +216,7 @@ if(!EVENTS.length)h+='<p class="hint">Nenhum evento ainda. Crie um e importe o c
 EVENTS.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).forEach(e=>{const s=stats(e);
 h+=`<button class="card ev" data-id="${e.id}" style="position:relative">${cfg().url?`<span data-lk="${e.id}" title="Link do evento (para a equipe)" role="button" style="position:absolute;top:8px;right:10px;font-size:17px;padding:4px 6px;opacity:.7">🔗</span>`:""}<b>${esc(e.couple)}</b><small>${esc(fmtDate(e.date))}${e.venue?" · "+esc(e.venue):""}</small>
 <div class="sum"><span>Recebidos: <b>${s.r}/${s.n}</b></span><span>Devolvidos: <b>${s.d}/${s.n}</b></span></div>${syncTxt(e)?`<div class="sy" data-id="${e.id}" style="font-size:12px;color:var(--mut);margin-top:6px">${esc(syncTxt(e))}</div>`:""}<div class="bar"><i style="width:${s.n?Math.round((s.r+s.d)/(2*s.n)*100):0}%"></i></div></button>`});
-h+=`${cfg().url?'<button class="btn sec sm full" id="cl" style="margin-top:8px">☁ Histórico na nuvem (todos os celulares)</button>':""}<div class="row" style="margin-top:8px"><button class="btn sec sm" id="cf">☁ Ajustes de envio</button><button class="btn sec sm" id="mr">Backup / restaurar</button></div>${cfg().url?"":'<p class="hint">O envio para a planilha da equipe ainda não está configurado.</p>'}<p class="hint" id="off">${swReady?"✓ Pronto para uso sem internet neste aparelho.":"Abra uma vez com internet para deixar pronto para uso offline."}</p><p class="hint" style="text-align:center;opacity:.6">Versão do app: 32</p>`;
+h+=`${cfg().url?'<button class="btn sec sm full" id="cl" style="margin-top:8px">☁ Histórico na nuvem (todos os celulares)</button>':""}<div class="row" style="margin-top:8px"><button class="btn sec sm" id="cf">☁ Ajustes de envio</button><button class="btn sec sm" id="mr">Backup / restaurar</button></div>${cfg().url?"":'<p class="hint">O envio para a planilha da equipe ainda não está configurado.</p>'}<p class="hint" id="off">${swReady?"✓ Pronto para uso sem internet neste aparelho.":"Abra uma vez com internet para deixar pronto para uso offline."}</p><p class="hint" style="text-align:center;opacity:.6">Versão do app: 33</p>`;
 app.innerHTML=h;const nw=$("#nw");if(nw)nw.onclick=()=>go({n:"new"});const tm=$("#tm");if(tm)tm.onclick=async ev=>{ev.preventDefault();if(!passHash())return toast("Só a Victoria pode sair do modo equipe");if(await requirePass("Senha para sair do modo equipe")){try{localStorage.removeItem("equipe")}catch(_){}render()}};$("#mr").onclick=()=>go({n:"more"});$("#cf").onclick=()=>go({n:"cfg"});const cl=$("#cl");if(cl)cl.onclick=()=>go({n:"cloud"});
 app.querySelectorAll(".ev").forEach(b=>b.onclick=()=>go({n:"ev",id:b.dataset.id,tab:"r"}));app.querySelectorAll("[data-lk]").forEach(l=>l.onclick=ev=>{ev.stopPropagation();const e=EVENTS.find(x=>x.id===l.dataset.lk);if(e)shareLink(e)})}
 
@@ -484,19 +484,22 @@ h+=`<div class="card" data-l="items" data-id="${i.id}" data-nm="${esc(nrm(i.name
 return h+'<div class="h">Alimentos e bebidas — serviços</div>'}
 function tU(e){let h=tBev(e)+reqBox(e)+`<p class="hint">Registre com fotos como foi cada serviço de alimentos e bebidas. Use “Agora” para o horário de início e adicione a foto.</p><div class="chips">${SERVS.map(s=>`<button data-b="${esc(s)}">+ ${esc(s)}</button>`).join("")}<button data-b="">+ Outro</button></div>`;
 if(!e.buffet.length)h+='<p class="hint">Nenhum registro ainda.</p>';
-e.buffet.forEach(b=>{h+=`<div class="card" data-l="buffet" data-id="${b.id}"><input data-f="t" value="${esc(b.t)}" placeholder="Serviço" style="font-weight:600">
+e.buffet.forEach(b=>{h+=`<div class="card" data-l="buffet" data-id="${b.id}"><div class="top"><input data-f="t" value="${esc(b.t)}" placeholder="Serviço" style="font-weight:600"><button class="x" data-xs title="Excluir serviço">×</button></div>
 <div class="tm" style="margin-top:10px"><div><label>Horário</label><input type="time" data-f="time" value="${esc(b.time)}"></div><button class="btn sec sm" data-now style="flex:none">Agora</button></div>
 ${strip(b.photos)}<input class="note" data-f="note" value="${esc(b.note)}" placeholder="Observação (o que estava bom, o que ajustar…)"></div>`});return h}
 function bU(e){app.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>keep((async()=>{e.buffet.push({id:uid(),kind:"servico",t:b.dataset.b,time:"",note:"",photos:[]});await save(e)})()));
 if(e.__pf){delete e.__pf;save(e)}
 app.querySelectorAll("[data-ck]").forEach(b=>b.onclick=()=>{const o=e.items.find(x=>x.id===b.closest(".card").dataset.id);if(!o)return;const k=b.dataset.ck;keep((async()=>{o[k]=!o[k];await save(e)})())});
 app.querySelectorAll("[data-xi]").forEach(b=>b.onclick=async()=>{const o=e.items.find(x=>x.id===b.closest(".card").dataset.id);if(!o)return;
-if(["r","d"].some(a=>e.fin[a]))return toast("Esta área está finalizada. Reabra a edição primeiro.");
+if(e.fin&&e.fin.u)return toast("O A&B está finalizado. Reabra a edição primeiro.");
 if(!await requirePass("Senha para excluir o item"))return;
 for(const p of photoIds(o))await del("ph",p);e.items=e.items.filter(x=>x!==o);await save(e);toast("Item excluído");keep()});
+app.querySelectorAll("[data-xs]").forEach(b=>b.onclick=async()=>{const o=e.buffet.find(x=>x.id===b.closest(".card").dataset.id);if(!o)return;
+if(e.fin&&e.fin.u)return toast("O A&B está finalizado. Reabra a edição primeiro.");
+if(!await requirePass("Senha para excluir o serviço"))return;
+for(const p of photoIds(o))await del("ph",p);e.buffet=e.buffet.filter(x=>x!==o);await save(e);toast("Serviço excluído");keep()});
 bindCards(e,(o,i,c)=>{if(c.dataset.l==="buffet"){const rb=$("#reqb");if(rb)rb.innerHTML=reqIn(e);return}if(c.dataset.l!=="items")return;const k=c.querySelector(".bchk");if(k)k.innerHTML=bevChk(o);const dd=c.querySelector(".dd");if(dd)dd.innerHTML=diffRet(o.rcv,o.ret);const d1=c.querySelector(".dd1");if(d1)d1.innerHTML=diffRec(o.qty,o.rcv);c.querySelectorAll("[data-w]").forEach(w=>{w.style.display=nn(o[w.dataset.w])>0?"":"none"})});
 app.querySelectorAll(".card[data-l=items]").forEach(c=>{const o=e.items.find(x=>x.id===c.dataset.id);const q=c.querySelector("[data-eq]");if(q)q.onclick=()=>keep((async()=>{o.ret=String(o.rcv!==""?o.rcv:o.qty);await save(e)})());const q1=c.querySelector("[data-eq1]");if(q1)q1.onclick=()=>keep((async()=>{o.rcv=String(o.qty);await save(e)})())});
-[["r",e.fin&&e.fin.r],["d",e.fin&&e.fin.d]].forEach(([g,lk])=>{if(lk)app.querySelectorAll(`.card[data-l=items] [data-g=${g}] input,.card[data-l=items] [data-g=${g}] button`).forEach(x=>{x.disabled=true})});
 app.querySelectorAll(".card[data-l=buffet]").forEach(c=>{const o=e.buffet.find(x=>x.id===c.dataset.id);
 c.querySelector("[data-now]").onclick=()=>keep((async()=>{o.time=nowHM();await save(e)})())})}
 
