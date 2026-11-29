@@ -239,7 +239,6 @@ app.querySelector("[data-sigclr]").onclick=()=>{g.clearRect(0,0,cv.width,cv.heig
 app.querySelector("[data-sigok]").onclick=async()=>{if(!any)return toast("Faça a assinatura no quadro");e.sig[t]={img:cv.toDataURL("image/png"),at:Date.now()};await save(e);render()}}
 else{const c=app.querySelector("[data-sigclr]");if(c)c.onclick=async()=>{if(!await ask("Apagar a assinatura e assinar de novo?","Apagar"))return;delete e.sig[t];await save(e);render()}}}
 function bindFin(e,t){const b=$("#fin");if(!b)return;b.onclick=async()=>{
-if(!(e.who[AREA[t].k]||"").trim())return toast("Informe o responsável no topo antes de finalizar");
 if(t==="r"){const falta=e.items.filter(i=>i.sec!==PERSONAL).map(i=>{const m=[];if(i.rcv==="")m.push("sem conferência");if(!(i.rp||[]).length&&String(i.rcv).trim()!=="0")m.push("sem foto");return m.length?{i,m}:null}).filter(Boolean);
 if(!e.items.length)return toast("Não há itens no recebimento");
 if(falta.length){const d=modal(`<div style="background:var(--bad);color:#fff;margin:-12px -12px 12px;padding:18px 12px;text-align:center;border-radius:14px 14px 0 0"><div style="font-size:46px;line-height:1">⚠️</div><div style="font-size:34px;font-weight:900;letter-spacing:.06em;line-height:1.1;margin-top:6px">ATENÇÃO</div><div style="font-size:18px;font-weight:700;margin-top:6px">ITENS NÃO CONFERIDOS</div></div><p class="hint"><b>Não dá para finalizar o recebimento.</b> Todo item precisa estar conferido (quantidade recebida) e com foto. Bebidas: A&B › Checklist bebidas. Faltam ${falta.length} de ${e.items.filter(i=>i.sec!==PERSONAL).length}:</p><div style="max-height:45vh;overflow:auto;font-size:14px">${falta.slice(0,40).map(({i,m})=>`<div style="padding:5px 0;border-bottom:1px solid var(--line)"><b>${esc(i.qty)}× ${esc(i.name||"(sem nome)")}</b> <span style="color:var(--bad)">— ${m.join(" e ")}</span></div>`).join("")}${falta.length>40?`<p class="hint">…e mais ${falta.length-40}.</p>`:""}</div><button class="btn full" data-ok style="margin-top:10px">Entendi</button>`);d.querySelector("[data-ok]").onclick=()=>d.remove();return}}
@@ -257,15 +256,26 @@ if([i.gel,i.abe,i.con,i.fec].some(v=>v===""||v==null))m.push("preencha geladas, 
 if(nn(i.gel)>0&&!(i.gp||[]).length)m.push("sem foto das geladas");if(nn(i.fec)>0&&!(i.fp||[]).length)m.push("sem foto das fechadas")}
 if(!i.ckd)m.push("falta o check da devolução");if(m.length)L.push([(i.qty||"")+"× "+(i.name||"bebida"),m])}
 if(L.length){const d=modal(`<div style="background:var(--bad);color:#fff;margin:-12px -12px 12px;padding:18px 12px;text-align:center;border-radius:14px 14px 0 0"><div style="font-size:46px;line-height:1">⚠️</div><div style="font-size:34px;font-weight:900;letter-spacing:.06em;line-height:1.1;margin-top:6px">ATENÇÃO</div><div style="font-size:18px;font-weight:700;margin-top:6px">A&B INCOMPLETO</div></div><p class="hint"><b>Não dá para finalizar o A&B.</b> Faltam horários e fotos dos serviços e/ou a conferência das bebidas (recebimento e devolução). Pendências: ${L.length}</p><div style="max-height:45vh;overflow:auto;font-size:14px">${L.slice(0,40).map(([n,m])=>`<div style="padding:5px 0;border-bottom:1px solid var(--line)"><b>${esc(n)}</b> <span style="color:var(--bad)">— ${m.map(esc).join("; ")}</span></div>`).join("")}</div><button class="btn full" data-ok style="margin-top:10px">Entendi</button>`);d.querySelector("[data-ok]").onclick=()=>d.remove();return}}
-if(!e.sig[t])return toast("Assine antes de finalizar");
-if(!await ask("Finalizar "+AREA[t].n.toLowerCase()+"? Depois disso não poderá ser editado.","Finalizar"))return;
+const sg=await signModal(e,t);if(!sg)return;
+e.who[AREA[t].k]=sg.name;rememberName(sg.name);e.sig[t]={img:sg.img,at:Date.now()};
 e.fin[t]=Date.now();await save(e);toast("Finalizado");render();scrollTo(0,0)}}
+function signModal(e,t){return new Promise(res=>{const a=AREA[t];
+const d=modal(`<b>Finalizar ${esc(a.n.toLowerCase())}</b><p class="hint">Depois de finalizado, não dá mais para editar (só reabrindo com a senha).</p><label class="l" style="margin-top:0">Responsável</label><input id="sw" list="team2" value="${esc(e.who[a.k]||"")}" placeholder="Nome de quem está finalizando"><datalist id="team2">${teamNames().map(n=>`<option value="${esc(n)}">`).join("")}</datalist><label class="l">Assinatura</label><canvas class="sigpad" id="sc" width="700" height="260"></canvas><div class="row" style="margin-top:8px"><button class="btn sec sm" data-c>Limpar</button><button class="btn sec sm" data-n>Cancelar</button></div><button class="btn full" data-y style="margin-top:8px">Assinar e finalizar</button>`);
+const cv=d.querySelector("#sc"),g=cv.getContext("2d");g.lineWidth=4;g.lineCap="round";g.lineJoin="round";g.strokeStyle="#222";let dr=false,any=false;
+const pos=ev=>{const r=cv.getBoundingClientRect();return[(ev.clientX-r.left)*cv.width/r.width,(ev.clientY-r.top)*cv.height/r.height]};
+cv.style.touchAction="none";
+cv.onpointerdown=ev=>{dr=true;try{cv.setPointerCapture(ev.pointerId)}catch(_){}const[x,y]=pos(ev);g.beginPath();g.moveTo(x,y);g.lineTo(x+.1,y+.1);g.stroke();any=true;ev.preventDefault()};
+cv.onpointermove=ev=>{if(!dr)return;const[x,y]=pos(ev);g.lineTo(x,y);g.stroke();ev.preventDefault()};
+cv.onpointerup=cv.onpointercancel=()=>{dr=false};
+d.querySelector("[data-c]").onclick=()=>{g.clearRect(0,0,cv.width,cv.height);any=false};
+d.querySelector("[data-n]").onclick=()=>{d.remove();res(null)};
+d.querySelector("[data-y]").onclick=()=>{const name=d.querySelector("#sw").value.trim();if(!name)return toast("Informe o nome do responsável");if(!any)return toast("Faça a assinatura no quadro");const img=cv.toDataURL("image/png");d.remove();res({name,img})}})}
 function applyLock(){const w=$("#tb");if(!w)return;w.querySelectorAll("input,textarea,select").forEach(x=>{x.disabled=true});w.querySelectorAll("button").forEach(x=>{x.disabled=true})}
 
 function rEv(){const e=EVENTS.find(x=>x.id===view.id);if(!e)return go({n:"home"});initEv(e);const t=view.tab;setHd(e.couple,{n:"home"},cfg().url?'<button id="lnk" title="Link do evento (para a equipe)" aria-label="Link do evento" style="background:none;border:0;color:#fff;font-size:18px;padding:4px 8px;opacity:.85">🔗</button>':"");const lk=t!=="x"&&isLocked(e,t);
 let h=`<div class="tabs">${TABS.map(([k,n])=>`<button data-t="${k}" class="${t===k?"on":""}">${n}${k!=="x"&&isLocked(e,k)?" ✓":""}</button>`).join("")}</div>`;
 if(t==="x")h+=tX(e);
-else h+=`<div id="tb" class="${lk?"locked":""}">${lk?lockBanner(e,t):""}${whoTop(e,t)}${({r:tR,d:tD,u:tU,c:tC,o:tO})[t](e)}${sigBlock(e,t)}${finBlock(e,t)}</div>`;
+else h+=`<div id="tb" class="${lk?"locked":""}">${lk?lockBanner(e,t):""}${({r:tR,d:tD,u:tU,c:tC,o:tO})[t](e)}${lk&&e.sig[t]?sigBlock(e,t):""}${finBlock(e,t)}</div>`;
 h+=`<details class="card" style="margin-top:14px"><summary>Dados do evento</summary><label class="l">Casal</label><input data-e="couple" value="${esc(e.couple)}"><label class="l">Data</label><input data-e="date" type="date" value="${esc(e.date)}"><label class="l">Local</label><input data-e="venue" value="${esc(e.venue)}"><label class="l">Responsável</label><input data-e="resp" value="${esc(e.resp)}"></details>
 ${cfg().url?`<div class="row" style="margin-top:6px"><button class="btn" id="syn">☁ Enviar agora</button><button class="btn sec" id="pul">Buscar atualizações</button></div><div class="hint" id="sy-t"></div>`:""}<button class="btn ${cfg().url?"sec ":""}full" id="rep" style="margin-top:8px">Relatório do evento (PDF)</button>`;
 app.innerHTML=h;
