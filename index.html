@@ -216,7 +216,7 @@ if(!EVENTS.length)h+='<p class="hint">Nenhum evento ainda. Crie um e importe o c
 EVENTS.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).forEach(e=>{const s=stats(e);
 h+=`<button class="card ev" data-id="${e.id}" style="position:relative">${cfg().url?`<span data-lk="${e.id}" title="Link do evento (para a equipe)" role="button" style="position:absolute;top:8px;right:10px;font-size:17px;padding:4px 6px;opacity:.7">🔗</span>`:""}<b>${esc(e.couple)}</b><small>${esc(fmtDate(e.date))}${e.venue?" · "+esc(e.venue):""}</small>
 <div class="sum"><span>Recebidos: <b>${s.r}/${s.n}</b></span><span>Devolvidos: <b>${s.d}/${s.n}</b></span></div>${syncTxt(e)?`<div class="sy" data-id="${e.id}" style="font-size:12px;color:var(--mut);margin-top:6px">${esc(syncTxt(e))}</div>`:""}<div class="bar"><i style="width:${s.n?Math.round((s.r+s.d)/(2*s.n)*100):0}%"></i></div></button>`});
-h+=`${cfg().url?'<button class="btn sec sm full" id="cl" style="margin-top:8px">☁ Histórico na nuvem (todos os celulares)</button>':""}<div class="row" style="margin-top:8px"><button class="btn sec sm" id="cf">☁ Ajustes de envio</button><button class="btn sec sm" id="mr">Backup / restaurar</button></div>${cfg().url?"":'<p class="hint">O envio para a planilha da equipe ainda não está configurado.</p>'}<p class="hint" id="off">${swReady?"✓ Pronto para uso sem internet neste aparelho.":"Abra uma vez com internet para deixar pronto para uso offline."}</p><p class="hint" style="text-align:center;opacity:.6">Versão do app: 35</p>`;
+h+=`${cfg().url?'<button class="btn sec sm full" id="cl" style="margin-top:8px">☁ Histórico na nuvem (todos os celulares)</button>':""}<div class="row" style="margin-top:8px"><button class="btn sec sm" id="cf">☁ Ajustes de envio</button><button class="btn sec sm" id="mr">Backup / restaurar</button></div>${cfg().url?"":'<p class="hint">O envio para a planilha da equipe ainda não está configurado.</p>'}<p class="hint" id="off">${swReady?"✓ Pronto para uso sem internet neste aparelho.":"Abra uma vez com internet para deixar pronto para uso offline."}</p><p class="hint" style="text-align:center;opacity:.6">Versão do app: 36</p>`;
 app.innerHTML=h;const nw=$("#nw");if(nw)nw.onclick=()=>go({n:"new"});const tm=$("#tm");if(tm)tm.onclick=async ev=>{ev.preventDefault();if(!passHash())return toast("Só a Victoria pode sair do modo equipe");if(await requirePass("Senha para sair do modo equipe")){try{localStorage.removeItem("equipe")}catch(_){}render()}};$("#mr").onclick=()=>go({n:"more"});$("#cf").onclick=()=>go({n:"cfg"});const cl=$("#cl");if(cl)cl.onclick=()=>go({n:"cloud"});
 app.querySelectorAll(".ev").forEach(b=>b.onclick=()=>go({n:"ev",id:b.dataset.id,tab:"r"}));app.querySelectorAll("[data-lk]").forEach(l=>l.onclick=ev=>{ev.stopPropagation();const e=EVENTS.find(x=>x.id===l.dataset.lk);if(e)shareLink(e)})}
 
@@ -440,19 +440,20 @@ const nn=v=>num(v)||0;
 const nrm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const isDoneR=i=>i.rcv!==""&&((i.rp||[]).length>0||!!i.nfr||String(i.rcv).trim()==="0");
 const isDoneD=i=>i.ret!==""&&((i.dp||[]).length>0||!!i.nfd||String(i.ret).trim()==="0");
+const isDoneS=b=>!!b.time&&(b.photos||[]).length>0;
 const isDoneB=i=>{const r=nn(i.rcv),sm=nn(i.gel)+nn(i.abe)+nn(i.con)+nn(i.fec);return i.rcv!==""&&(r===0||(i.rp||[]).length>0||!!i.nfr)&&!!i.ckr&&!!i.ckd&&(r===0||(i.ret!==""&&nn(i.ret)===r&&![i.gel,i.abe,i.con,i.fec].some(v=>v===""||v==null)&&sm===r&&(nn(i.gel)===0||(i.gp||[]).length>0||!!i.nfg)&&(nn(i.fec)===0||(i.fp||[]).length>0||!!i.nff)))};
 const nfBtn=(i,k)=>`<button class="chip ${i[k]?"on":""}" data-nf="${k}" style="margin-top:6px">${i[k]?"✓ ":""}Sem foto</button>`;
 let SHOWDONE=false,SQ={k:"",v:""};
 const sqGet=()=>SQ.k===(view.id+"|"+view.tab)?SQ.v:"";
 const filterBar=()=>`<input id="q" type="search" value="${esc(sqGet())}" placeholder="🔍 Pesquisar item…" autocomplete="off" style="margin:8px 0"><button class="btn sec sm full" id="sd" style="display:none;margin-bottom:8px"></button>`;
-function applyFilters(){const q=nrm((document.querySelector("#q")||{}).value||"");const cards=[...app.querySelectorAll(".card[data-l=items][data-nm]")];let done=0;
+function applyFilters(){const q=nrm((document.querySelector("#q")||{}).value||"");const cards=[...app.querySelectorAll(".card[data-nm]")];let done=0;
 cards.forEach(c=>{const isd=c.dataset.done==="1";if(isd)done++;const m=!q||c.dataset.nm.includes(q);const hide=!SHOWDONE&&!q&&isd;c.style.display=(m&&!hide)?"":"none"});
 app.querySelectorAll(".h").forEach(h=>{let n=h.nextElementSibling,any=false,has=false;while(n&&!n.classList.contains("h")){if(n.matches(".card[data-l=items][data-nm]")){has=true;if(n.style.display!=="none")any=true}n=n.nextElementSibling}if(has)h.style.display=any?"":"none"});
 const b=document.querySelector("#sd");if(b){b.style.display=done?"":"none";b.textContent=SHOWDONE?`Ocultar os ${done} conferidos`:`👁 Mostrar os ${done} conferidos (ocultos)`}
 const em=cards.length&&cards.every(c=>c.style.display==="none");let nr=document.querySelector("#nores");if(em&&q){if(!nr){nr=document.createElement("p");nr.id="nores";nr.className="hint";nr.textContent="Nenhum item encontrado.";const last=cards[cards.length-1];last.parentNode.insertBefore(nr,last.nextSibling)}}else if(nr)nr.remove()}
 let SDK="";
-function hideSoon(e,c){setTimeout(()=>{if(!c.isConnected||c.contains(document.activeElement))return;const o=e.items.find(x=>x.id===c.dataset.id);if(!o)return;
-const d=(view.tab==="r"?isDoneR(o):view.tab==="d"?isDoneD(o):isDoneB(o))?"1":"0";if(d===c.dataset.done)return;c.dataset.done=d;
+function hideSoon(e,c){setTimeout(()=>{if(!c.isConnected||c.contains(document.activeElement))return;const o=(e[c.dataset.l]||[]).find(x=>x.id===c.dataset.id);if(!o)return;
+const d=(c.dataset.l==="buffet"?isDoneS(o):view.tab==="r"?isDoneR(o):view.tab==="d"?isDoneD(o):isDoneB(o))?"1":"0";if(d===c.dataset.done)return;c.dataset.done=d;
 let a=c.nextElementSibling;while(a&&(a.style.display==="none"||!a.getBoundingClientRect().height))a=a.nextElementSibling;const t0=a?a.getBoundingClientRect().top:0;
 applyFilters();if(a&&a.isConnected){const t1=a.getBoundingClientRect().top;if(Math.abs(t1-t0)>1)scrollBy(0,t1-t0)}},900)}
 function bindFilters(e){const q=document.querySelector("#q");if(!q)return;const key=view.id+"|"+view.tab;if(SDK!==key){SDK=key;SHOWDONE=false}
@@ -468,7 +469,7 @@ const bevList=e=>e.items.filter(i=>i.sec!==PERSONAL&&isBev(i));
 const bevChk=i=>{const sm=nn(i.gel)+nn(i.abe)+nn(i.con)+nn(i.fec),r=nn(i.rcv);return `<span class="diff ${sm===r?"ok":"bad"}">${sm===r?"✓ ":""}Soma ${sm} de ${r} recebidas</span>`};
 function tBev(e){const L=bevList(e);let h='<div class="h" style="margin-top:0">🍾 Checklist bebidas</div>';
 if(!L.length)return h+'<p class="hint">Nenhuma bebida na lista. Ao importar o checklist, as bebidas aparecem aqui.</p><div class="h">Alimentos e bebidas — serviços</div>';
-h+=filterBar();h+='<p class="hint" style="margin-top:0"><b>1) Recebimento:</b> já vem preenchido com o previsto; ajuste se chegou diferente e fotografe. <b>2) Devolução:</b> geladas + abertas + consumidas + fechadas precisa dar a quantidade recebida. Foto só é obrigatória para geladas e fechadas quando houver.</p>';
+h+='<p class="hint" style="margin-top:0"><b>1) Recebimento:</b> já vem preenchido com o previsto; ajuste se chegou diferente e fotografe. <b>2) Devolução:</b> geladas + abertas + consumidas + fechadas precisa dar a quantidade recebida. Foto só é obrigatória para geladas e fechadas quando houver.</p>';
 L.forEach(i=>{if(i.rcv===""&&!(e.fin&&e.fin.r)){i.rcv=String(i.qty);e.__pf=true}i.rp=i.rp||[];i.gp=i.gp||[];i.fp=i.fp||[];
 h+=`<div class="card" data-l="items" data-id="${i.id}" data-nm="${esc(nrm(i.name))}" data-done="${isDoneB(i)?1:0}"><div class="top"><div style="font-weight:700;flex:1">${esc(i.name)}</div><button class="x" data-xi title="Excluir item">×</button></div>
 <div data-g="r"><div class="ref">Previsto <b>${esc(i.qty)}</b></div>
@@ -482,9 +483,9 @@ h+=`<div class="card" data-l="items" data-id="${i.id}" data-nm="${esc(nrm(i.name
 <div data-w="fec" style="${nn(i.fec)>0?"":"display:none"}"><label class="l">📷 Foto das fechadas (obrigatória)</label>${strip(i.fp)}${nfBtn(i,"nff")}</div>
 <input class="note" data-f="dn" value="${esc(i.dn)}" placeholder="Observação da devolução"><button class="chip ${i.ckd?"on":""}" data-ck="ckd" style="margin-top:8px">${i.ckd?"✓":"☐"} Check devolução</button></div></div>`});
 return h+'<div class="h">Alimentos e bebidas — serviços</div>'}
-function tU(e){let h=tBev(e)+reqBox(e)+`<p class="hint">Registre com fotos como foi cada serviço de alimentos e bebidas. Use “Agora” para o horário de início e adicione a foto.</p><div class="chips">${SERVS.map(s=>`<button data-b="${esc(s)}">+ ${esc(s)}</button>`).join("")}<button data-b="">+ Outro</button></div>`;
+function tU(e){let h=filterBar()+tBev(e)+reqBox(e)+`<p class="hint">Registre com fotos como foi cada serviço de alimentos e bebidas. Use “Agora” para o horário de início e adicione a foto.</p><div class="chips">${SERVS.map(s=>`<button data-b="${esc(s)}">+ ${esc(s)}</button>`).join("")}<button data-b="">+ Outro</button></div>`;
 if(!e.buffet.length)h+='<p class="hint">Nenhum registro ainda.</p>';
-e.buffet.forEach(b=>{h+=`<div class="card" data-l="buffet" data-id="${b.id}"><div class="top"><input data-f="t" value="${esc(b.t)}" placeholder="Serviço" style="font-weight:600"><button class="x" data-xs title="Excluir serviço">×</button></div>
+e.buffet.forEach(b=>{h+=`<div class="card" data-l="buffet" data-id="${b.id}" data-nm="${esc(nrm(b.t))}" data-done="${isDoneS(b)?1:0}"><div class="top"><input data-f="t" value="${esc(b.t)}" placeholder="Serviço" style="font-weight:600"><button class="x" data-xs title="Excluir serviço">×</button></div>
 <div class="tm" style="margin-top:10px"><div><label>Horário</label><input type="time" data-f="time" value="${esc(b.time)}"></div><button class="btn sec sm" data-now style="flex:none">Agora</button></div>
 ${strip(b.photos)}<input class="note" data-f="note" value="${esc(b.note)}" placeholder="Observação (o que estava bom, o que ajustar…)"></div>`});return h}
 function bU(e){app.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>keep((async()=>{e.buffet.push({id:uid(),kind:"servico",t:b.dataset.b,time:"",note:"",photos:[]});await save(e)})()));
