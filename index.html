@@ -117,7 +117,11 @@ async function photo(id){if(PH[id])return PH[id];if(PHP[id])return PHP[id];
 return PHP[id]=(async()=>{let v=await get("ph",id);
 if(!v&&typeof cfg==="function"&&cfg().url&&navigator.onLine){try{const r=await gas({action:"photo_get",photoId:id});v=r.data;if(v)await put("ph",id,v)}catch(_){}}
 if(v)PH[id]=v;delete PHP[id];return v})()}
-const save=e=>{e.rev=(e.rev||0)+1;e.dirty=true;if(e.sync==="ok")e.sync="pend";const p=put("ev",e.id,e);scheduleSync();refreshSyncUI();return p};
+const hs=v=>{const t=JSON.stringify(v===undefined?null:v);let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return h.toString(36)};
+const MKL=["items","drinks","breaks","extras","lost","buffet","sched"];
+/* marca a hora de cada campo alterado, para juntar o que vem de vários celulares sem um apagar o outro */
+function stamp(e){const now=Date.now();MKL.forEach(k=>(e[k]||[]).forEach(o=>{o.ft=o.ft||{};o._h=o._h||{};for(const f in o){if(f==="ft"||f==="_h"||f==="id")continue;const h=hs(o[f]);if(o._h[f]===undefined)o._h[f]=h;else if(o._h[f]!==h){o._h[f]=h;o.ft[f]=now}}}))}
+const save=e=>{stamp(e);e.rev=(e.rev||0)+1;e.dirty=true;if(e.sync==="ok")e.sync="pend";const p=put("ev",e.id,e);scheduleSync();refreshSyncUI();return p};
 const fmtDate=d=>{if(!d)return"";const[y,m,dd]=d.split("-");return dd?`${dd}/${m}/${y}`:d};
 const brl=v=>(Number(v)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const num=v=>{const n=parseFloat(String(v).replace(",","."));return isNaN(n)?null:n};
@@ -577,15 +581,27 @@ setInterval(()=>{if(EVENTS.some(e=>e.dirty))scheduleSync(0)},60000);
 const PKEYS=["rp","dp","gp","fp","photos"];
 function clean(e){const {sent,dirty,rev,sync,syncAt,folder,base,lastErr,...ev}=e;return ev}
 /* junta o que veio da nuvem com o que está aqui: listas somam por id; em campos simples vale o que está aqui */
+const isBlank=v=>v===""||v==null||v===false||(Array.isArray(v)&&!v.length);
 function mergeInto(l,r){for(const k of [...LISTS,"sched"]){const L=l[k]||(l[k]=[]);
 (r[k]||[]).forEach(ro=>{const lo=L.find(x=>x.id===ro.id);if(!lo){L.push(ro);return}
-PKEYS.forEach(p=>{if(ro[p]){lo[p]=lo[p]||[];ro[p].forEach(id=>{if(!lo[p].includes(id))lo[p].push(id)})}})})}
+for(const f of Object.keys(ro)){if(f==="id"||f==="ft"||f==="_h")continue;
+if(PKEYS.includes(f)){if(ro[f]){lo[f]=lo[f]||[];ro[f].forEach(id=>{if(!lo[f].includes(id))lo[f].push(id)})}continue}
+const rt=(ro.ft||{})[f]||0,lt=(lo.ft||{})[f]||0;
+if(rt>lt||(rt===lt&&isBlank(lo[f])&&!isBlank(ro[f]))){lo[f]=ro[f];lo.ft=lo.ft||{};if(rt)lo.ft[f]=rt;lo._h=lo._h||{};lo._h[f]=hs(ro[f])}}})}
 for(const k of ["couple","date","venue","resp","incid","guests","recepMin"])if(!l[k]&&r[k])l[k]=r[k];
 for(const m of ["who","sig","fin"]){l[m]=l[m]||{};Object.keys(r[m]||{}).forEach(k=>{if(!l[m][k])l[m][k]=r[m][k]})}
 l.sent=l.sent||{};LISTS.forEach(k=>(r[k]||[]).forEach(o=>PKEYS.forEach(p=>(o[p]||[]).forEach(id=>l.sent[id]=1))))}
 async function mergeRemote(e){const g=await gas({action:"get",id:e.id});mergeInto(e,g.event);e.base=g.updated}
+const canon=v=>JSON.stringify(v,(k,x)=>{if(k==="_h")return undefined;if(x&&typeof x==="object"&&!Array.isArray(x)){const o={};Object.keys(x).sort().forEach(q=>o[q]=x[q]);return o}return x});
 async function pullEvent(e){const g=await gas({action:"get",id:e.id});if(g.updated===e.base&&!e.dirty)return false;
-mergeInto(e,g.event);e.base=g.updated;e.dirty=true;e.rev=(e.rev||0)+1;await put("ev",e.id,e);scheduleSync(500);return true}
+const before=canon(clean(e));mergeInto(e,g.event);e.base=g.updated;const after=canon(clean(e));const changed=before!==after;
+if(after!==canon(g.event)){e.dirty=true;e.rev=(e.rev||0)+1;scheduleSync(500)}else{e.dirty=false;e.sync="ok";e.syncAt=Date.now()}
+await put("ev",e.id,e);return changed}
+let PULLING=false;
+async function autoPull(){if(PULLING||!cfg().url||!navigator.onLine||SY.busy)return;PULLING=true;try{let ch=false;
+for(const e of EVENTS){try{if(await pullEvent(e))ch=true}catch(_){}}
+if(ch&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))&&!document.querySelector(".lb"))render();else refreshSyncUI()}finally{PULLING=false}}
+setInterval(autoPull,40000);addEventListener("visibilitychange",()=>{if(!document.hidden)autoPull()});addEventListener("online",()=>setTimeout(autoPull,1500));setTimeout(autoPull,3500);
 async function importRemote(id){const g=await gas({action:"get",id});const ev=g.event;
 const ex=EVENTS.find(x=>x.id===id);if(ex){await pullEvent(ex);return ex}
 ev.sent={};LISTS.forEach(k=>(ev[k]||[]).forEach(o=>PKEYS.forEach(p=>(o[p]||[]).forEach(x=>ev.sent[x]=1))));
