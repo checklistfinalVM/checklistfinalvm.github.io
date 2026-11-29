@@ -151,7 +151,7 @@ function delay(p,r){if(!p||!r)return"";let d=mins(r)-mins(p);if(d<-720)d+=1440;i
 
 /* fotos reutilizáveis */
 const photoIds=o=>[...(o.rp||[]),...(o.dp||[]),...(o.gp||[]),...(o.fp||[]),...(o.photos||[])];
-const LISTS=["items","drinks","breaks","extras","lost","buffet"];
+const LISTS=["items","drinks","breaks","extras","lost","buffet","car"];
 const evPhotos=e=>LISTS.flatMap(k=>e[k].flatMap(photoIds));
 function strip(arr,ro){const k=++regN;REG[k]=arr;
 return `<div class="ph" data-reg="${k}">${arr.map(p=>`<div class="th" data-pid="${p}"><img alt="">${ro?"":`<b data-rm="${p}">×</b>`}</div>`).join("")}
@@ -180,7 +180,7 @@ const BEBIDAS=["Uísque","Espumante","Vinho","Cerveja","Cachaça","Destilado"];
 const AREA={r:{k:"itens",n:"Recebimento"},d:{k:"itens",n:"Devolução"},u:{k:"buffet",n:"A&B (Alimentos e Bebidas)"},c:{k:"cron",n:"Cronograma"},o:{k:"ocorr",n:"Ocorrências"}};
 const DEFAULT_CRON="Victoria Medeiros";
 function initEv(e){e.who=e.who||{};e.sig=e.sig||{};e.fin=e.fin||{};if(e.who.cron===undefined)e.who.cron=DEFAULT_CRON;
-["items","drinks","breaks","extras","lost","buffet","sched"].forEach(k=>e[k]=e[k]||[]);e.items.forEach(i=>{i.sec=normSec(i.sec);if(i.sec==="Bebidas"&&NOTBEV.test(i.name||""))i.sec="Festa"})}
+["items","drinks","breaks","extras","lost","buffet","sched","car"].forEach(k=>e[k]=e[k]||[]);if(!e.car.length)e.car.push({id:"car",t:"",photos:[]});e.items.forEach(i=>{i.sec=normSec(i.sec);if(i.sec==="Bebidas"&&NOTBEV.test(i.name||""))i.sec="Festa"})}
 function teamNames(){const n=new Set();try{JSON.parse(localStorage.getItem("team")||"[]").forEach(x=>n.add(x))}catch(_){}EVENTS.forEach(e=>Object.values(e.who||{}).forEach(x=>x&&n.add(x)));return[...n].sort()}
 function rememberName(v){if(!v)return;try{const l=JSON.parse(localStorage.getItem("team")||"[]");if(!l.includes(v)){l.push(v);localStorage.setItem("team",JSON.stringify(l))}}catch(_){}}
 
@@ -216,7 +216,7 @@ if(!EVENTS.length)h+='<p class="hint">Nenhum evento ainda. Crie um e importe o c
 EVENTS.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).forEach(e=>{const s=stats(e);
 h+=`<button class="card ev" data-id="${e.id}" style="position:relative">${cfg().url?`<span data-lk="${e.id}" title="Link do evento (para a equipe)" role="button" style="position:absolute;top:8px;right:10px;font-size:17px;padding:4px 6px;opacity:.7">🔗</span>`:""}<b>${esc(e.couple)}</b><small>${esc(fmtDate(e.date))}${e.venue?" · "+esc(e.venue):""}</small>
 <div class="sum"><span>Recebidos: <b>${s.r}/${s.n}</b></span><span>Devolvidos: <b>${s.d}/${s.n}</b></span></div>${syncTxt(e)?`<div class="sy" data-id="${e.id}" style="font-size:12px;color:var(--mut);margin-top:6px">${esc(syncTxt(e))}</div>`:""}<div class="bar"><i style="width:${s.n?Math.round((s.r+s.d)/(2*s.n)*100):0}%"></i></div></button>`});
-h+=`${cfg().url?'<button class="btn sec sm full" id="cl" style="margin-top:8px">☁ Histórico na nuvem (todos os celulares)</button>':""}<div class="row" style="margin-top:8px"><button class="btn sec sm" id="cf">☁ Ajustes de envio</button><button class="btn sec sm" id="mr">Backup / restaurar</button></div>${cfg().url?"":'<p class="hint">O envio para a planilha da equipe ainda não está configurado.</p>'}<p class="hint" id="off">${swReady?"✓ Pronto para uso sem internet neste aparelho.":"Abra uma vez com internet para deixar pronto para uso offline."}</p><p class="hint" style="text-align:center;opacity:.6">Versão do app: 43</p>`;
+h+=`${cfg().url?'<button class="btn sec sm full" id="cl" style="margin-top:8px">☁ Histórico na nuvem (todos os celulares)</button>':""}<div class="row" style="margin-top:8px"><button class="btn sec sm" id="cf">☁ Ajustes de envio</button><button class="btn sec sm" id="mr">Backup / restaurar</button></div>${cfg().url?"":'<p class="hint">O envio para a planilha da equipe ainda não está configurado.</p>'}<p class="hint" id="off">${swReady?"✓ Pronto para uso sem internet neste aparelho.":"Abra uma vez com internet para deixar pronto para uso offline."}</p><p class="hint" style="text-align:center;opacity:.6">Versão do app: 44</p>`;
 app.innerHTML=h;const nw=$("#nw");if(nw)nw.onclick=()=>go({n:"new"});const tm=$("#tm");if(tm)tm.onclick=async ev=>{ev.preventDefault();if(!passHash())return toast("Só a Victoria pode sair do modo equipe");if(await requirePass("Senha para sair do modo equipe")){try{localStorage.removeItem("equipe")}catch(_){}render()}};$("#mr").onclick=()=>go({n:"more"});$("#cf").onclick=()=>go({n:"cfg"});const cl=$("#cl");if(cl)cl.onclick=()=>go({n:"cloud"});
 app.querySelectorAll(".ev").forEach(b=>b.onclick=()=>go({n:"ev",id:b.dataset.id,tab:"r"}));app.querySelectorAll("[data-lk]").forEach(l=>l.onclick=ev=>{ev.stopPropagation();const e=EVENTS.find(x=>x.id===l.dataset.lk);if(e)shareLink(e)})}
 
@@ -422,7 +422,7 @@ arr.filter(i=>pers||!isBev(i)).forEach(i=>{h+=`<div class="card" data-l="items" 
 ${pers&&i.rcv===""&&!i.rp.length&&!i.rn?"":`<div class="ref">Previsto <b>${esc(i.qty)}</b> · Recebida <b>${i.rcv===""?"—":esc(i.rcv)}</b> ${diffRec(i.qty,i.rcv)}${i.av?' · <b style="color:var(--warn)">com avaria</b>':""}${i.rn?"<br>"+esc(i.rn):""}${i.rp.length?strip(i.rp,true):""}</div>`}
 <div class="qrow"><label>Devolvida</label><input class="qn" data-f="ret" data-live="1" inputmode="numeric" value="${esc(i.ret)}"><button class="btn sec sm" data-eq style="display:inline-block">= ${pers&&i.rcv===""?"1":"recebida"}</button><button class="btn sec sm" data-zero style="display:inline-block">Não voltou</button><button class="btn sec sm" data-var style="display:inline-block">Vários</button><span class="dd">${diffRet(i.rcv,i.ret)}</span></div>
 ${isBev(i)?`<div class="g5" style="grid-template-columns:repeat(4,1fr)">${[["con","Consumidas"],["fec","Fechadas"],["abe","Abertas"],["gel","Geladas"]].map(([k,n])=>`<div><span>${n}</span><input data-f="${k}" inputmode="numeric" value="${esc(i[k])}"></div>`).join("")}</div>`:""}
-<input class="note" data-f="dto" value="${esc(i.dto)}" placeholder="Entregue a (nome)">${strip(i.dp)}${nfBtn(i,"nfd")}<input class="note" data-f="dn" value="${esc(i.dn)}" placeholder="Observação da devolução"></div>`})});return h}
+${strip(i.dp)}${nfBtn(i,"nfd")}<input class="note" data-f="dn" value="${esc(i.dn)}" placeholder="Observação da devolução"></div>`})});const cr=e.car[0];h+=`<div class="h">🚗 Itens no carro</div><div class="card" data-l="car" data-id="${cr.id}"><label class="l" style="margin-top:0">Onde os itens foram colocados</label><textarea data-f="t" placeholder="Ex.: porta-malas do carro da Victoria; vestido no banco de trás">${esc(cr.t)}</textarea><label class="l">Fotos dos itens no carro</label>${strip(cr.photos)}</div>`;return h}
 function bD(e){
 app.querySelectorAll("[data-xi]").forEach(b=>b.onclick=async()=>{const o=e.items.find(x=>x.id===b.closest(".card").dataset.id);if(!o)return;
 if(e.fin.d)return toast("Devolvido está finalizado. Reabra a edição primeiro.");
@@ -544,12 +544,12 @@ for(const p of evPhotos(e))await del("ph",p);await del("ev",e.id);EVENTS=EVENTS.
 function tO(e){const tot=e.extras.reduce((a,x)=>a+(num(x.val)||0),0);
 const blk=(title,key,ph,extra)=>`<div class="h">${title}</div><button class="btn sec sm full" data-add="${key}">+ Adicionar</button>`+e[key].map(x=>`<div class="card" data-l="${key}" data-id="${x.id}" style="margin-top:8px"><div class="top"><input data-f="t" value="${esc(x.t)}" placeholder="${ph}"></div>${extra?extra(x):""}${strip(x.photos)}</div>`).join("");
 const rm=e.recepMin===undefined?"30":e.recepMin;
-return `<div class="h" style="margin-top:0">Convidados e recepção</div><div class="card"><label class="l" style="margin-top:0">Nomes na lista (quantas pessoas)</label><input data-g="guestList" inputmode="numeric" value="${esc(e.guestList||"")}" placeholder="Ex.: 140"><label class="l">Contagem (feita durante a cerimônia)</label><input data-g="guests" inputmode="numeric" value="${esc(e.guests||"")}" placeholder="Ex.: 135"><label class="l">Recepção feita por nós até o início da cerimônia (minutos)</label><input data-g="recepMin" inputmode="numeric" value="${esc(rm)}" placeholder="30"><div class="hint" style="margin:6px 0 0">Lembrete: a equipe recebeu os convidados até o início da cerimônia (30 minutos). Ajuste se foi diferente.</div></div>`+blk("Quebras e danos","breaks","O que quebrou / danificou")+
+return `<div class="h" style="margin-top:0">Convidados e recepção</div><div class="card"><label class="l" style="margin-top:0">Nomes na lista (quantas pessoas)</label><input data-g="guestList" inputmode="numeric" value="${esc(e.guestList||"")}" placeholder="Ex.: 140"><label class="l">Contagem (feita durante a cerimônia)</label><input data-g="guests" inputmode="numeric" value="${esc(e.guests||"")}" placeholder="Ex.: 135"><label class="l">Recepção feita por nós até o início da cerimônia (minutos)</label><input data-g="recepMin" inputmode="numeric" value="${esc(rm)}" placeholder="30"><label class="l">Nomes dos convidados (cole ou digite um por linha)</label><textarea data-g="guestNames" id="gn" rows="8" placeholder="Um nome por linha">${esc(e.guestNames||"")}</textarea><div class="hint" id="gnc" style="margin:4px 0 0">${(e.guestNames||"").split(/\n/).filter(x=>x.trim()).length} nomes</div><div class="hint" style="margin:6px 0 0">Lembrete: a equipe recebeu os convidados até o início da cerimônia (30 minutos). Ajuste se foi diferente.</div></div>`+blk("Quebras e danos","breaks","O que quebrou / danificou")+
 blk("Extras (gastos)","extras","Descrição (ex.: almoço da banda)",x=>`<input class="note" data-f="val" inputmode="decimal" value="${esc(x.val)}" placeholder="Valor em R$">`)+`<div class="hint">Total de extras: <b>${brl(tot)}</b></div>`+
 blk("Achados e perdidos","lost","O que foi encontrado",x=>`<div class="row"><input class="note" data-f="where" value="${esc(x.where)}" placeholder="Onde ficou?"><input class="note" data-f="who" value="${esc(x.who)}" placeholder="Com quem ficou?"></div>`)+
 `<div class="h">Intercorrências</div><textarea data-g="incid" placeholder="O que aconteceu de relevante?">${esc(e.incid)}</textarea>`}
 function bO(e){app.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>keep((async()=>{e[b.dataset.add].unshift({id:uid(),t:"",val:"",where:"",who:"",photos:[]});await save(e)})()));
-bindCards(e);app.querySelectorAll("[data-g]").forEach(g=>g.onchange=async()=>{e[g.dataset.g]=g.value;await save(e)})}
+bindCards(e);const gn=$("#gn");if(gn)gn.oninput=()=>{$("#gnc").textContent=gn.value.split(/\n/).filter(x=>x.trim()).length+" nomes"};app.querySelectorAll("[data-g]").forEach(g=>g.onchange=async()=>{e[g.dataset.g]=g.value;await save(e)})}
 
 /* ============ backup ============ */
 function rMore(){setHd("Backup e restauração",{n:"home"});
@@ -584,7 +584,7 @@ ${dr?`<h2>Bebidas (registro antigo)</h2><table><tr><th>Bebida</th><th>Recebida</
 <h2>Extras</h2>${e.extras.length?`<ul>${await li(e.extras,x=>`${esc(x.t)} — ${brl(num(x.val)||0)}`)}</ul><p><b>Total: ${brl(tot)}</b></p>`:none("Nenhum.")}
 <h2>Achados e perdidos</h2>${e.lost.length?`<ul>${await li(e.lost,x=>`${esc(x.t)} — onde: ${esc(x.where||"—")} · com: ${esc(x.who||"—")}`)}</ul>`:none("Nada registrado.")}
 <h2>Convidados e recepção</h2><p>Nomes na lista: <b>${esc(e.guestList?e.guestList+" pessoas":"não informado")}</b> · Contagem (feita durante a cerimônia): <b>${esc(e.guests||"não informado")}</b> · Recepção feita por nós até o início da cerimônia: <b>${esc(e.recepMin===undefined?"30":e.recepMin)} minutos</b></p>
-<h2>Intercorrências</h2><p>${esc(e.incid||"Nenhuma.").replace(/\n/g,"<br>")}</p>${sigHtml(e,"o")}`}
+${(e.car&&e.car[0]&&e.car[0].t)?`<h2>Itens no carro</h2><p>${esc(e.car[0].t).replace(/\n/g,"<br>")}</p>`:""}<h2>Intercorrências</h2><p>${esc(e.incid||"Nenhuma.").replace(/\n/g,"<br>")}</p>${sigHtml(e,"o")}`}
 async function rRep(){const e=EVENTS.find(x=>x.id===view.id);if(!e)return go({n:"home"});setHd("Relatório",{n:"ev",id:e.id,tab:"r"});
 app.innerHTML='<p class="hint">Montando relatório…</p>';const body=await reportBody(e);
 app.innerHTML=`<div class="noprint row" style="margin-bottom:10px"><button class="btn" id="pr">🖨 Imprimir / Salvar PDF</button><button class="btn sec" id="dh">Baixar .html</button></div><div class="rep">${body}</div>`;
@@ -625,7 +625,7 @@ for(const f of Object.keys(ro)){if(f==="id"||f==="ft"||f==="_h")continue;
 if(PKEYS.includes(f)){if(ro[f]){lo[f]=lo[f]||[];ro[f].forEach(id=>{if(!lo[f].includes(id))lo[f].push(id)})}continue}
 const rt=(ro.ft||{})[f]||0,lt=(lo.ft||{})[f]||0;
 if(rt>lt||(rt===lt&&isBlank(lo[f])&&!isBlank(ro[f]))){lo[f]=ro[f];lo.ft=lo.ft||{};if(rt)lo.ft[f]=rt;lo._h=lo._h||{};lo._h[f]=hs(ro[f])}}})}
-for(const k of ["couple","date","venue","resp","incid","guests","guestList","recepMin"])if(!l[k]&&r[k])l[k]=r[k];
+for(const k of ["couple","date","venue","resp","incid","guests","guestList","recepMin","guestNames"])if(!l[k]&&r[k])l[k]=r[k];
 for(const m of ["who","sig","fin"]){l[m]=l[m]||{};Object.keys(r[m]||{}).forEach(k=>{if(!l[m][k])l[m][k]=r[m][k]})}
 l.sent=l.sent||{};LISTS.forEach(k=>(r[k]||[]).forEach(o=>PKEYS.forEach(p=>(o[p]||[]).forEach(id=>l.sent[id]=1))))}
 async function mergeRemote(e){const g=await gas({action:"get",id:e.id});mergeInto(e,g.event);e.base=g.updated}
