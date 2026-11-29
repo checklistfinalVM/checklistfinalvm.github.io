@@ -243,21 +243,21 @@ app.querySelector("[data-sigclr]").onclick=()=>{g.clearRect(0,0,cv.width,cv.heig
 app.querySelector("[data-sigok]").onclick=async()=>{if(!any)return toast("Faça a assinatura no quadro");e.sig[t]={img:cv.toDataURL("image/png"),at:Date.now()};await save(e);render()}}
 else{const c=app.querySelector("[data-sigclr]");if(c)c.onclick=async()=>{if(!await ask("Apagar a assinatura e assinar de novo?","Apagar"))return;delete e.sig[t];await save(e);render()}}}
 function bindFin(e,t){const b=$("#fin");if(!b)return;b.onclick=async()=>{
-if(t==="r"){const falta=e.items.filter(i=>i.sec!==PERSONAL).map(i=>{const m=[];if(i.rcv==="")m.push("sem conferência");if(!(i.rp||[]).length&&String(i.rcv).trim()!=="0")m.push("sem foto");return m.length?{i,m}:null}).filter(Boolean);
+if(t==="r"){const falta=e.items.filter(i=>i.sec!==PERSONAL).map(i=>{const m=[];if(i.rcv==="")m.push("sem conferência");if(!(i.rp||[]).length&&!i.nfr&&String(i.rcv).trim()!=="0")m.push("sem foto");return m.length?{i,m}:null}).filter(Boolean);
 if(!e.items.length)return toast("Não há itens no recebimento");
 if(falta.length){const d=modal(`<div style="background:var(--bad);color:#fff;margin:-12px -12px 12px;padding:18px 12px;text-align:center;border-radius:14px 14px 0 0"><div style="font-size:46px;line-height:1">⚠️</div><div style="font-size:34px;font-weight:900;letter-spacing:.06em;line-height:1.1;margin-top:6px">ATENÇÃO</div><div style="font-size:18px;font-weight:700;margin-top:6px">ITENS NÃO CONFERIDOS</div></div><p class="hint"><b>Não dá para finalizar o recebimento.</b> Todo item precisa estar conferido (quantidade recebida) e com foto. Bebidas: A&B › Checklist bebidas. Faltam ${falta.length} de ${e.items.filter(i=>i.sec!==PERSONAL).length}:</p><div style="max-height:45vh;overflow:auto;font-size:14px">${falta.slice(0,40).map(({i,m})=>`<div style="padding:5px 0;border-bottom:1px solid var(--line)"><b>${esc(i.qty)}× ${esc(i.name||"(sem nome)")}</b> <span style="color:var(--bad)">— ${m.join(" e ")}</span></div>`).join("")}${falta.length>40?`<p class="hint">…e mais ${falta.length-40}.</p>`:""}</div><button class="btn full" data-ok style="margin-top:10px">Entendi</button>`);d.querySelector("[data-ok]").onclick=()=>d.remove();return}}
 if(t==="d"){const falta=e.items.filter(i=>i.sec===PERSONAL||(num(i.rcv)||0)>0).map(i=>{const m=[];const bv=i.sec!==PERSONAL&&isBev(i);if(i.ret==="")m.push("devolução não conferida");
 if(bv){const r=nn(i.rcv),sm=nn(i.gel)+nn(i.abe)+nn(i.con)+nn(i.fec);if([i.gel,i.abe,i.con,i.fec].some(v=>v===""||v==null))m.push("preencha geladas, abertas, consumidas e fechadas (use 0 se não houver)");else if(sm!==r)m.push(`geladas+abertas+consumidas+fechadas = ${sm}, mas foram recebidas ${r}`);
-if(i.ret!==""&&nn(i.ret)!==r)m.push(`devolvidas ${nn(i.ret)} ≠ recebidas ${r}`);if(nn(i.gel)>0&&!(i.gp||[]).length)m.push("sem foto das geladas");if(nn(i.fec)>0&&!(i.fp||[]).length)m.push("sem foto das fechadas")}
-else if(!(i.dp||[]).length&&String(i.ret).trim()!=="0")m.push("sem foto");return m.length?{i,m}:null}).filter(Boolean);
+if(i.ret!==""&&nn(i.ret)!==r)m.push(`devolvidas ${nn(i.ret)} ≠ recebidas ${r}`);if(nn(i.gel)>0&&!(i.gp||[]).length&&!i.nfg)m.push("sem foto das geladas");if(nn(i.fec)>0&&!(i.fp||[]).length&&!i.nff)m.push("sem foto das fechadas")}
+else if(!(i.dp||[]).length&&!i.nfd&&String(i.ret).trim()!=="0")m.push("sem foto");return m.length?{i,m}:null}).filter(Boolean);
 if(falta.length){const d=modal(`<div style="background:var(--bad);color:#fff;margin:-12px -12px 12px;padding:18px 12px;text-align:center;border-radius:14px 14px 0 0"><div style="font-size:46px;line-height:1">⚠️</div><div style="font-size:34px;font-weight:900;letter-spacing:.06em;line-height:1.1;margin-top:6px">ATENÇÃO</div><div style="font-size:18px;font-weight:700;margin-top:6px">ITENS NÃO CONFERIDOS</div></div><p class="hint"><b>Não dá para finalizar a devolução.</b> Todo item recebido precisa estar conferido na devolução, com foto. Bebidas: confira em A&B › Checklist bebidas. Faltam ${falta.length}:</p><div style="max-height:45vh;overflow:auto;font-size:14px">${falta.slice(0,40).map(({i,m})=>`<div style="padding:5px 0;border-bottom:1px solid var(--line)"><b>${esc(i.qty)}× ${esc(i.name||"(sem nome)")}</b> <span style="color:var(--bad)">— ${m.join(" e ")}</span></div>`).join("")}${falta.length>40?`<p class="hint">…e mais ${falta.length-40}.</p>`:""}</div><button class="btn full" data-ok style="margin-top:10px">Entendi</button>`);d.querySelector("[data-ok]").onclick=()=>d.remove();return}}
 if(t==="u"){const L=[];
 for(const [n,re] of REQ_AB){const any=reqAny(e,re);if(!any)L.push([n,["não registrado"]]);else{const m=[];if(!any.time)m.push("sem horário");if(!(any.photos||[]).length)m.push("sem foto");if(m.length)L.push([n,m])}}
 for(const i of bevList(e)){const m=[],r=nn(i.rcv),sm=nn(i.gel)+nn(i.abe)+nn(i.con)+nn(i.fec);
-if(i.rcv==="")m.push("recebimento não conferido");else if(r>0&&!(i.rp||[]).length)m.push("sem foto do recebimento");if(!i.ckr)m.push("falta o check do recebimento");
+if(i.rcv==="")m.push("recebimento não conferido");else if(r>0&&!(i.rp||[]).length&&!i.nfr)m.push("sem foto do recebimento");if(!i.ckr)m.push("falta o check do recebimento");
 if(r>0){if(i.ret==="")m.push("devolução não conferida");else if(nn(i.ret)!==r)m.push(`devolvidas ${nn(i.ret)} ≠ recebidas ${r}`);
 if([i.gel,i.abe,i.con,i.fec].some(v=>v===""||v==null))m.push("preencha geladas, abertas, consumidas e fechadas (use 0)");else if(sm!==r)m.push(`geladas+abertas+consumidas+fechadas = ${sm}, mas foram recebidas ${r}`);
-if(nn(i.gel)>0&&!(i.gp||[]).length)m.push("sem foto das geladas");if(nn(i.fec)>0&&!(i.fp||[]).length)m.push("sem foto das fechadas")}
+if(nn(i.gel)>0&&!(i.gp||[]).length&&!i.nfg)m.push("sem foto das geladas");if(nn(i.fec)>0&&!(i.fp||[]).length&&!i.nff)m.push("sem foto das fechadas")}
 if(!i.ckd)m.push("falta o check da devolução");if(m.length)L.push([(i.qty||"")+"× "+(i.name||"bebida"),m])}
 if(L.length){const d=modal(`<div style="background:var(--bad);color:#fff;margin:-12px -12px 12px;padding:18px 12px;text-align:center;border-radius:14px 14px 0 0"><div style="font-size:46px;line-height:1">⚠️</div><div style="font-size:34px;font-weight:900;letter-spacing:.06em;line-height:1.1;margin-top:6px">ATENÇÃO</div><div style="font-size:18px;font-weight:700;margin-top:6px">A&B INCOMPLETO</div></div><p class="hint"><b>Não dá para finalizar o A&B.</b> Faltam horários e fotos dos serviços e/ou a conferência das bebidas (recebimento e devolução). Pendências: ${L.length}</p><div style="max-height:45vh;overflow:auto;font-size:14px">${L.slice(0,40).map(([n,m])=>`<div style="padding:5px 0;border-bottom:1px solid var(--line)"><b>${esc(n)}</b> <span style="color:var(--bad)">— ${m.map(esc).join("; ")}</span></div>`).join("")}</div><button class="btn full" data-ok style="margin-top:10px">Entendi</button>`);d.querySelector("[data-ok]").onclick=()=>d.remove();return}}
 const sg=await signModal(e,t);if(!sg)return;
@@ -274,7 +274,7 @@ cv.onpointerup=cv.onpointercancel=()=>{dr=false};
 d.querySelector("[data-c]").onclick=()=>{g.clearRect(0,0,cv.width,cv.height);any=false};
 d.querySelector("[data-n]").onclick=()=>{d.remove();res(null)};
 d.querySelector("[data-y]").onclick=()=>{const name=d.querySelector("#sw").value.trim();if(!name)return toast("Informe o nome do responsável");if(!any)return toast("Faça a assinatura no quadro");const img=cv.toDataURL("image/png");d.remove();res({name,img})}})}
-function applyLock(){const w=$("#tb");if(!w)return;w.querySelectorAll("input,textarea,select").forEach(x=>{x.disabled=true});w.querySelectorAll("button").forEach(x=>{x.disabled=true})}
+function applyLock(){const w=$("#tb");if(!w)return;w.querySelectorAll("input,textarea,select").forEach(x=>{if(x.id!=="q")x.disabled=true});w.querySelectorAll("button").forEach(x=>{if(x.id!=="sd")x.disabled=true})}
 
 function rEv(){const e=EVENTS.find(x=>x.id===view.id);if(!e)return go({n:"home"});initEv(e);const t=view.tab;setHd(e.couple,{n:"home"},cfg().url?'<button id="lnk" title="Link do evento (para a equipe)" aria-label="Link do evento" style="background:none;border:0;color:#fff;font-size:18px;padding:4px 8px;opacity:.85">🔗</button>':"");const lk=t!=="x"&&isLocked(e,t);
 let h=`<div class="tabs">${TABS.map(([k,n])=>`<button data-t="${k}" class="${t===k?"on":""}">${n}${k!=="x"&&isLocked(e,k)?" ✓":""}</button>`).join("")}</div>`;
@@ -285,7 +285,7 @@ ${cfg().url?`<div class="row" style="margin-top:6px"><button class="btn" id="syn
 app.innerHTML=h;
 app.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{view.tab=b.dataset.t;render();scrollTo(0,0)});
 const act=app.querySelector(".tabs button.on");if(act)act.scrollIntoView({inline:"center",block:"nearest"});
-if(t==="x")bX(e);else{({r:bR,d:bD,u:bU,c:bC,o:bO})[t](e);bindWho(e,t);bindSig(e,t);bindFin(e,t);if(lk)applyLock()}
+if(t==="x")bX(e);else{({r:bR,d:bD,u:bU,c:bC,o:bO})[t](e);if("rdu".includes(t))bindFilters(e);bindWho(e,t);bindSig(e,t);bindFin(e,t);if(lk)applyLock()}
 bindPhotos(e);
 app.querySelectorAll("[data-e]").forEach(i=>i.onchange=async()=>{e[i.dataset.e]=i.value.trim()||e[i.dataset.e];await save(e)});
 $("#rep").onclick=()=>go({n:"rep",id:e.id});
@@ -389,12 +389,12 @@ $("#pok").onclick=()=>{const rows=(kind==="items"?parseItemsText:parseSchedText)
 function tR(e){let h=`<p class="hint">Confira o que chegou do casal: informe a quantidade recebida, fotografe e marque avarias.</p>${importBar("items")}
 <div id="addbox" class="card" style="display:none"><div class="row"><input id="aq" inputmode="numeric" placeholder="Qtd" style="max-width:80px"><input id="an" placeholder="Item"></div><input id="as" list="secs" placeholder="Categoria (Cerimônia ou Festa)" class="note"><datalist id="secs"><option value="Cerimônia"><option value="Festa"><option value="Itens pessoais"></datalist><button class="btn full" id="aok" style="margin-top:8px">Adicionar</button></div><div style="height:10px"></div>`;
 if(!e.items.length)h+='<p class="hint">Nenhum item ainda. Importe o PDF do roteiro, cole a lista ou adicione manualmente.</p>';
-else{const s=stats(e);h+=`<div class="card"><b>${s.r}/${s.n}</b> conferidos no recebimento<div class="bar"><i style="width:${Math.round(s.r/s.n*100)}%"></i></div></div>`}
+else{const s=stats(e);h+=`<div class="card"><b>${s.r}/${s.n}</b> conferidos no recebimento<div class="bar"><i style="width:${Math.round(s.r/s.n*100)}%"></i></div></div>`+filterBar()}
 if(e.items.some(i=>i.sec!==PERSONAL&&isBev(i)))h+='<p class="hint" style="margin:0 0 8px">🍾 As <b>bebidas</b> são conferidas em <b>A&B › Checklist bebidas</b> (já vêm preenchidas com o previsto).</p>';
 const g=groupSecs(e.items.filter(i=>i.sec===PERSONAL||!isBev(i)));secOrder(g.keys()).forEach(sec=>{const arr=g.get(sec);h+=`<div class="h">${esc(sec)}<span>${arr.filter(i=>i.rcv!=="").length}/${arr.length}</span></div>`;
-arr.forEach(i=>{h+=`<div class="card" data-l="items" data-id="${i.id}"><div class="top"><input class="q" data-f="qty" inputmode="numeric" value="${esc(i.qty)}" title="Quantidade prevista"><input data-f="name" value="${esc(i.name)}"><button class="x" data-xi title="Excluir item">×</button></div>
+arr.forEach(i=>{h+=`<div class="card" data-l="items" data-id="${i.id}" data-nm="${esc(nrm(i.name))}" data-done="${isDoneR(i)?1:0}"><div class="top"><input class="q" data-f="qty" inputmode="numeric" value="${esc(i.qty)}" title="Quantidade prevista"><input data-f="name" value="${esc(i.name)}"><button class="x" data-xi title="Excluir item">×</button></div>
 <div class="qrow"><label>Recebida</label><input class="qn" data-f="rcv" data-live="1" inputmode="numeric" value="${esc(i.rcv)}"><button class="btn sec sm" data-eq style="display:inline-block">= previsto</button><button class="chip ${i.av?"on":""}" data-av>Avaria</button><span class="dd">${diffRec(i.qty,i.rcv)}</span></div>
-${strip(i.rp)}<input class="note" data-f="rn" value="${esc(i.rn)}" placeholder="Observação / quem entregou"></div>`})});return h}
+${strip(i.rp)}${nfBtn(i,"nfr")}<input class="note" data-f="rn" value="${esc(i.rn)}" placeholder="Observação / quem entregou"></div>`})});return h}
 function bR(e){bindImport(e,"items");
 $("#addb").onclick=()=>{const b=$("#addbox");b.style.display=b.style.display==="none"?"block":"none"};
 $("#aok").onclick=()=>{const n=$("#an").value.trim();if(!n)return toast("Informe o item");keep((async()=>{e.items.push({id:uid(),sec:secFor($("#as").value,n),name:cap(n),qty:$("#aq").value.trim()||"1",rcv:"",ret:"",av:false,rp:[],dp:[],rn:"",dn:"",dto:""});await save(e)})())};
@@ -413,15 +413,15 @@ const newItem=(sec,name,qty)=>({id:uid(),sec,name,qty:qty||"1",rcv:"",ret:"",av:
 function tD(e){const has=n=>e.items.some(i=>i.sec===PERSONAL&&i.name.toLowerCase()===n.toLowerCase());
 let h=`<div class="h" style="margin-top:0">Adicionar itens pessoais</div><p class="hint" style="margin-top:0">Peças do casal para devolver no fim do evento.</p><div class="chips">${PESS.map(n=>`<button data-p="${esc(n)}" ${has(n)?'style="opacity:.4"':""}>${has(n)?"✓ ":"+ "}${esc(n)}</button>`).join("")}<button data-p="">+ Outro</button></div>`;
 if(!e.items.length)return h+'<p class="hint">Os itens do checklist aparecem aqui depois de cadastrados na aba “Recebido”.</p>';
-const s=stats(e);h+=`<div class="card"><b>${s.d}/${s.n}</b> conferidos na devolução<div class="bar"><i style="width:${Math.round(s.d/s.n*100)}%"></i></div></div>`;
+const s=stats(e);h+=`<div class="card"><b>${s.d}/${s.n}</b> conferidos na devolução<div class="bar"><i style="width:${Math.round(s.d/s.n*100)}%"></i></div></div>`+filterBar();
 const g=groupSecs(e.items);
 secOrder(g.keys()).forEach(sec=>{const arr=g.get(sec),pers=sec===PERSONAL;h+=`<div class="h">${esc(sec)}<span>${arr.filter(i=>i.ret!=="").length}/${arr.length}</span></div>`;
 if(!pers&&arr.some(isBev))h+='<p class="hint" style="margin:0 0 8px">🍾 As bebidas são conferidas em <b>A&B › Checklist bebidas</b>.</p>';
-arr.filter(i=>pers||!isBev(i)).forEach(i=>{h+=`<div class="card" data-l="items" data-id="${i.id}">${pers?`<div class="top"><input data-f="name" value="${esc(i.name)}" placeholder="Peça"></div>`:`<div style="font-weight:700">${esc(i.name)}</div>`}
+arr.filter(i=>pers||!isBev(i)).forEach(i=>{h+=`<div class="card" data-l="items" data-id="${i.id}" data-nm="${esc(nrm(i.name))}" data-done="${isDoneD(i)?1:0}">${pers?`<div class="top"><input data-f="name" value="${esc(i.name)}" placeholder="Peça"></div>`:`<div style="font-weight:700">${esc(i.name)}</div>`}
 ${pers&&i.rcv===""&&!i.rp.length&&!i.rn?"":`<div class="ref">Previsto <b>${esc(i.qty)}</b> · Recebida <b>${i.rcv===""?"—":esc(i.rcv)}</b> ${diffRec(i.qty,i.rcv)}${i.av?' · <b style="color:var(--warn)">com avaria</b>':""}${i.rn?"<br>"+esc(i.rn):""}${i.rp.length?strip(i.rp,true):""}</div>`}
 <div class="qrow"><label>Devolvida</label><input class="qn" data-f="ret" data-live="1" inputmode="numeric" value="${esc(i.ret)}"><button class="btn sec sm" data-eq style="display:inline-block">= ${pers&&i.rcv===""?"1":"recebida"}</button><span class="dd">${diffRet(i.rcv,i.ret)}</span></div>
 ${isBev(i)?`<div class="g5" style="grid-template-columns:repeat(4,1fr)">${[["con","Consumidas"],["fec","Fechadas"],["abe","Abertas"],["gel","Geladas"]].map(([k,n])=>`<div><span>${n}</span><input data-f="${k}" inputmode="numeric" value="${esc(i[k])}"></div>`).join("")}</div>`:""}
-<input class="note" data-f="dto" value="${esc(i.dto)}" placeholder="Entregue a (nome)">${strip(i.dp)}<input class="note" data-f="dn" value="${esc(i.dn)}" placeholder="Observação da devolução"></div>`})});return h}
+<input class="note" data-f="dto" value="${esc(i.dto)}" placeholder="Entregue a (nome)">${strip(i.dp)}${nfBtn(i,"nfd")}<input class="note" data-f="dn" value="${esc(i.dn)}" placeholder="Observação da devolução"></div>`})});return h}
 function bD(e){
 app.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const n=b.dataset.p;if(n&&e.items.some(i=>i.sec===PERSONAL&&i.name.toLowerCase()===n.toLowerCase()))return toast(n+" já está na lista");
 keep((async()=>{e.items.push(newItem(PERSONAL,n));await save(e)})())});
@@ -432,6 +432,22 @@ c.querySelector("[data-eq]").onclick=()=>keep((async()=>{o.ret=String(o.rcv!==""
 /* ============ aba Buffet (fotos dos serviços) ============ */
 const SERVS=["Bar de drinks — início do serviço","Coquetel — início do serviço","Shot (se houver)","Welcome drink","Jantar","Sobremesa","Serviço em ilha","Lanchinho da madrugada","Café"];
 const nn=v=>num(v)||0;
+const nrm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const isDoneR=i=>i.rcv!==""&&((i.rp||[]).length>0||!!i.nfr||String(i.rcv).trim()==="0");
+const isDoneD=i=>i.ret!==""&&((i.dp||[]).length>0||!!i.nfd||String(i.ret).trim()==="0");
+const isDoneB=i=>{const r=nn(i.rcv),sm=nn(i.gel)+nn(i.abe)+nn(i.con)+nn(i.fec);return i.rcv!==""&&(r===0||(i.rp||[]).length>0||!!i.nfr)&&!!i.ckr&&!!i.ckd&&(r===0||(i.ret!==""&&nn(i.ret)===r&&![i.gel,i.abe,i.con,i.fec].some(v=>v===""||v==null)&&sm===r&&(nn(i.gel)===0||(i.gp||[]).length>0||!!i.nfg)&&(nn(i.fec)===0||(i.fp||[]).length>0||!!i.nff)))};
+const nfBtn=(i,k)=>`<button class="chip ${i[k]?"on":""}" data-nf="${k}" style="margin-top:6px">${i[k]?"✓ ":""}Sem foto</button>`;
+let SHOWDONE=false,SQ={k:"",v:""};
+const sqGet=()=>SQ.k===(view.id+"|"+view.tab)?SQ.v:"";
+const filterBar=()=>`<input id="q" type="search" value="${esc(sqGet())}" placeholder="🔍 Pesquisar item…" autocomplete="off" style="margin:8px 0"><button class="btn sec sm full" id="sd" style="display:none;margin-bottom:8px"></button>`;
+function applyFilters(){const q=nrm((document.querySelector("#q")||{}).value||"");const cards=[...app.querySelectorAll(".card[data-l=items][data-nm]")];let done=0;
+cards.forEach(c=>{const isd=c.dataset.done==="1";if(isd)done++;const m=!q||c.dataset.nm.includes(q);const hide=!SHOWDONE&&!q&&isd;c.style.display=(m&&!hide)?"":"none"});
+app.querySelectorAll(".h").forEach(h=>{let n=h.nextElementSibling,any=false,has=false;while(n&&!n.classList.contains("h")){if(n.matches(".card[data-l=items][data-nm]")){has=true;if(n.style.display!=="none")any=true}n=n.nextElementSibling}if(has)h.style.display=any?"":"none"});
+const b=document.querySelector("#sd");if(b){b.style.display=done?"":"none";b.textContent=SHOWDONE?`Ocultar os ${done} conferidos`:`👁 Mostrar os ${done} conferidos (ocultos)`}
+const em=cards.length&&cards.every(c=>c.style.display==="none");let nr=document.querySelector("#nores");if(em&&q){if(!nr){nr=document.createElement("p");nr.id="nores";nr.className="hint";nr.textContent="Nenhum item encontrado.";const last=cards[cards.length-1];last.parentNode.insertBefore(nr,last.nextSibling)}}else if(nr)nr.remove()}
+function bindFilters(e){const q=document.querySelector("#q");if(!q)return;q.oninput=()=>{SQ={k:view.id+"|"+view.tab,v:q.value};applyFilters()};
+const sd=document.querySelector("#sd");if(sd)sd.onclick=()=>{SHOWDONE=!SHOWDONE;applyFilters()};applyFilters();
+app.querySelectorAll("[data-nf]").forEach(b=>b.onclick=()=>{const o=e.items.find(x=>x.id===b.closest(".card").dataset.id);if(!o)return;const k=b.dataset.nf;keep((async()=>{o[k]=!o[k];await save(e)})())})}
 const REQ_AB=[["Início do bar de drinks",/bar/i],["Início do coquetel",/coquetel/i],["Jantar",/jantar/i],["Sobremesa",/sobremesa/i],["Café",/caf[eé]/i]];
 const reqRow=(e,re)=>e.buffet.find(b=>re.test(b.t||"")&&b.time&&(b.photos||[]).length)||null;
 const reqAny=(e,re)=>e.buffet.find(b=>re.test(b.t||""))||null;
@@ -441,18 +457,18 @@ const bevList=e=>e.items.filter(i=>i.sec!==PERSONAL&&isBev(i));
 const bevChk=i=>{const sm=nn(i.gel)+nn(i.abe)+nn(i.con)+nn(i.fec),r=nn(i.rcv);return `<span class="diff ${sm===r?"ok":"bad"}">${sm===r?"✓ ":""}Soma ${sm} de ${r} recebidas</span>`};
 function tBev(e){const L=bevList(e);let h='<div class="h" style="margin-top:0">🍾 Checklist bebidas</div>';
 if(!L.length)return h+'<p class="hint">Nenhuma bebida na lista. Ao importar o checklist, as bebidas aparecem aqui.</p><div class="h">Alimentos e bebidas — serviços</div>';
-h+='<p class="hint" style="margin-top:0"><b>1) Recebimento:</b> já vem preenchido com o previsto; ajuste se chegou diferente e fotografe. <b>2) Devolução:</b> geladas + abertas + consumidas + fechadas precisa dar a quantidade recebida. Foto só é obrigatória para geladas e fechadas quando houver.</p>';
+h+=filterBar();h+='<p class="hint" style="margin-top:0"><b>1) Recebimento:</b> já vem preenchido com o previsto; ajuste se chegou diferente e fotografe. <b>2) Devolução:</b> geladas + abertas + consumidas + fechadas precisa dar a quantidade recebida. Foto só é obrigatória para geladas e fechadas quando houver.</p>';
 L.forEach(i=>{if(i.rcv===""&&!(e.fin&&e.fin.r)){i.rcv=String(i.qty);e.__pf=true}i.rp=i.rp||[];i.gp=i.gp||[];i.fp=i.fp||[];
-h+=`<div class="card" data-l="items" data-id="${i.id}"><div class="top"><div style="font-weight:700;flex:1">${esc(i.name)}</div><button class="x" data-xi title="Excluir item">×</button></div>
+h+=`<div class="card" data-l="items" data-id="${i.id}" data-nm="${esc(nrm(i.name))}" data-done="${isDoneB(i)?1:0}"><div class="top"><div style="font-weight:700;flex:1">${esc(i.name)}</div><button class="x" data-xi title="Excluir item">×</button></div>
 <div data-g="r"><div class="ref">Previsto <b>${esc(i.qty)}</b></div>
 <div class="qrow"><label>Recebida</label><input class="qn" data-f="rcv" data-live="1" inputmode="numeric" value="${esc(i.rcv)}"><button class="btn sec sm" data-eq1 style="display:inline-block">= previsto</button><span class="dd1">${diffRec(i.qty,i.rcv)}</span></div>
-<label class="l">📷 Foto do recebimento (obrigatória)</label>${strip(i.rp)}<input class="note" data-f="rn" value="${esc(i.rn)}" placeholder="Observação / quem entregou"><button class="chip ${i.ckr?"on":""}" data-ck="ckr" style="margin-top:8px">${i.ckr?"✓":"☐"} Check recebimento</button></div>
+<label class="l">📷 Foto do recebimento (obrigatória)</label>${strip(i.rp)}${nfBtn(i,"nfr")}<input class="note" data-f="rn" value="${esc(i.rn)}" placeholder="Observação / quem entregou"><button class="chip ${i.ckr?"on":""}" data-ck="ckr" style="margin-top:8px">${i.ckr?"✓":"☐"} Check recebimento</button></div>
 <div class="h" style="margin:12px 0 6px;font-size:13px">Devolução</div><div data-g="d">
 <div class="qrow"><label>Devolvida</label><input class="qn" data-f="ret" data-live="1" inputmode="numeric" value="${esc(i.ret)}"><button class="btn sec sm" data-eq style="display:inline-block">= recebida</button><span class="dd">${diffRet(i.rcv,i.ret)}</span></div>
 <div class="g5" style="grid-template-columns:repeat(4,1fr)">${[["gel","Geladas"],["abe","Abertas"],["con","Consumidas"],["fec","Fechadas"]].map(([k,n])=>`<div><span>${n}</span><input data-f="${k}" data-live="1" inputmode="numeric" value="${esc(i[k])}"></div>`).join("")}</div>
 <div class="bchk" style="margin-top:6px">${bevChk(i)}</div>
-<div data-w="gel" style="${nn(i.gel)>0?"":"display:none"}"><label class="l">📷 Foto das geladas (obrigatória)</label>${strip(i.gp)}</div>
-<div data-w="fec" style="${nn(i.fec)>0?"":"display:none"}"><label class="l">📷 Foto das fechadas (obrigatória)</label>${strip(i.fp)}</div>
+<div data-w="gel" style="${nn(i.gel)>0?"":"display:none"}"><label class="l">📷 Foto das geladas (obrigatória)</label>${strip(i.gp)}${nfBtn(i,"nfg")}</div>
+<div data-w="fec" style="${nn(i.fec)>0?"":"display:none"}"><label class="l">📷 Foto das fechadas (obrigatória)</label>${strip(i.fp)}${nfBtn(i,"nff")}</div>
 <input class="note" data-f="dn" value="${esc(i.dn)}" placeholder="Observação da devolução"><button class="chip ${i.ckd?"on":""}" data-ck="ckd" style="margin-top:8px">${i.ckd?"✓":"☐"} Check devolução</button></div></div>`});
 return h+'<div class="h">Alimentos e bebidas — serviços</div>'}
 function tU(e){let h=tBev(e)+reqBox(e)+`<p class="hint">Registre com fotos como foi cada serviço de alimentos e bebidas. Use “Agora” para o horário de início e adicione a foto.</p><div class="chips">${SERVS.map(s=>`<button data-b="${esc(s)}">+ ${esc(s)}</button>`).join("")}<button data-b="">+ Outro</button></div>`;
