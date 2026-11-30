@@ -118,9 +118,9 @@ return PHP[id]=(async()=>{let v=await get("ph",id);
 if(!v&&typeof cfg==="function"&&cfg().url&&navigator.onLine){try{const r=await gas({action:"photo_get",photoId:id});v=r.data;if(v)await put("ph",id,v)}catch(_){}}
 if(v)PH[id]=v;delete PHP[id];return v})()}
 const hs=v=>{const t=JSON.stringify(v===undefined?null:v);let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return h.toString(36)};
-const MKL=["items","drinks","breaks","extras","lost","buffet","sched"];
+const MKL=["items","drinks","breaks","extras","lost","buffet","sched","car"];
 /* marca a hora de cada campo alterado, para juntar o que vem de vários celulares sem um apagar o outro */
-function stamp(e){const now=Date.now();MKL.forEach(k=>(e[k]||[]).forEach(o=>{o.ft=o.ft||{};o._h=o._h||{};for(const f in o){if(f==="ft"||f==="_h"||f==="id")continue;const h=hs(o[f]);if(o._h[f]===undefined)o._h[f]=h;else if(o._h[f]!==h){o._h[f]=h;o.ft[f]=now}}}))}
+function stamp(e){const now=Date.now();const cur={};MKL.forEach(k=>cur[k]=(e[k]||[]).map(o=>o.id));if(e.seen){e.gone=e.gone||{};MKL.forEach(k=>(e.seen[k]||[]).forEach(id=>{if(!cur[k].includes(id))e.gone[id]=1}))}e.seen=cur;MKL.forEach(k=>(e[k]||[]).forEach(o=>{o.ft=o.ft||{};o._h=o._h||{};for(const f in o){if(f==="ft"||f==="_h"||f==="id")continue;const h=hs(o[f]);if(o._h[f]===undefined)o._h[f]=h;else if(o._h[f]!==h){o._h[f]=h;o.ft[f]=now}}}))}
 const save=e=>{stamp(e);e.rev=(e.rev||0)+1;e.dirty=true;if(e.sync==="ok")e.sync="pend";const p=put("ev",e.id,e);scheduleSync();refreshSyncUI();return p};
 const fmtDate=d=>{if(!d)return"";const[y,m,dd]=d.split("-");return dd?`${dd}/${m}/${y}`:d};
 const brl=v=>(Number(v)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
@@ -216,7 +216,7 @@ if(!EVENTS.length)h+='<p class="hint">Nenhum evento ainda. Crie um e importe o c
 EVENTS.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).forEach(e=>{const s=stats(e);
 h+=`<button class="card ev" data-id="${e.id}" style="position:relative">${cfg().url?`<span data-lk="${e.id}" title="Link do evento (para a equipe)" role="button" style="position:absolute;top:8px;right:10px;font-size:17px;padding:4px 6px;opacity:.7">🔗</span>`:""}<b>${esc(e.couple)}</b><small>${esc(fmtDate(e.date))}${e.venue?" · "+esc(e.venue):""}</small>
 <div class="sum"><span>Recebidos: <b>${s.r}/${s.n}</b></span><span>Devolvidos: <b>${s.d}/${s.n}</b></span></div>${syncTxt(e)?`<div class="sy" data-id="${e.id}" style="font-size:12px;color:var(--mut);margin-top:6px">${esc(syncTxt(e))}</div>`:""}<div class="bar"><i style="width:${s.n?Math.round((s.r+s.d)/(2*s.n)*100):0}%"></i></div></button>`});
-h+=`${cfg().url?'<button class="btn sec sm full" id="cl" style="margin-top:8px">☁ Histórico na nuvem (todos os celulares)</button>':""}<div class="row" style="margin-top:8px"><button class="btn sec sm" id="cf">☁ Ajustes de envio</button><button class="btn sec sm" id="mr">Backup / restaurar</button></div>${cfg().url?"":'<p class="hint">O envio para a planilha da equipe ainda não está configurado.</p>'}<p class="hint" id="off">${swReady?"✓ Pronto para uso sem internet neste aparelho.":"Abra uma vez com internet para deixar pronto para uso offline."}</p><p class="hint" style="text-align:center;opacity:.6">Versão do app: 44</p>`;
+h+=`${cfg().url?'<button class="btn sec sm full" id="cl" style="margin-top:8px">☁ Histórico na nuvem (todos os celulares)</button>':""}<div class="row" style="margin-top:8px"><button class="btn sec sm" id="cf">☁ Ajustes de envio</button><button class="btn sec sm" id="mr">Backup / restaurar</button></div>${cfg().url?"":'<p class="hint">O envio para a planilha da equipe ainda não está configurado.</p>'}<p class="hint" id="off">${swReady?"✓ Pronto para uso sem internet neste aparelho.":"Abra uma vez com internet para deixar pronto para uso offline."}</p><p class="hint" style="text-align:center;opacity:.6">Versão do app: 46</p>`;
 app.innerHTML=h;const nw=$("#nw");if(nw)nw.onclick=()=>go({n:"new"});const tm=$("#tm");if(tm)tm.onclick=async ev=>{ev.preventDefault();if(!passHash())return toast("Só a Victoria pode sair do modo equipe");if(await requirePass("Senha para sair do modo equipe")){try{localStorage.removeItem("equipe")}catch(_){}render()}};$("#mr").onclick=()=>go({n:"more"});$("#cf").onclick=()=>go({n:"cfg"});const cl=$("#cl");if(cl)cl.onclick=()=>go({n:"cloud"});
 app.querySelectorAll(".ev").forEach(b=>b.onclick=()=>go({n:"ev",id:b.dataset.id,tab:"r"}));app.querySelectorAll("[data-lk]").forEach(l=>l.onclick=ev=>{ev.stopPropagation();const e=EVENTS.find(x=>x.id===l.dataset.lk);if(e)shareLink(e)})}
 
@@ -485,12 +485,15 @@ h+=`<div class="card" data-l="items" data-id="${i.id}" data-nm="${esc(nrm(i.name
 <div data-w="fec" style="${nn(i.fec)>0?"":"display:none"}"><label class="l">📷 Foto das fechadas (obrigatória)</label>${strip(i.fp)}</div>
 <input class="note" data-f="dn" value="${esc(i.dn)}" placeholder="Observação da devolução"><button class="chip ${i.ckd?"on":""}" data-ck="ckd" style="margin-top:8px">${i.ckd?"✓":"☐"} Check devolução</button></div></div>`});
 return h+'<div class="h">Alimentos e bebidas — serviços</div>'}
+const isEmptyS=b=>!b.time&&!(b.photos||[]).length&&!b.note&&!b.nf;
+function dupEmpty(e){const seen=new Set(),out=[];e.buffet.forEach(b=>{if(!isEmptyS(b))return;const k=nrm(b.t);if(seen.has(k))out.push(b);else seen.add(k)});return out}
 function tU(e){let h=filterBar()+tBev(e)+reqBox(e)+`<p class="hint">Registre com fotos como foi cada serviço de alimentos e bebidas. Use “Agora” para o horário de início e adicione a foto.</p><div class="chips">${SERVS.map(s=>`<button data-b="${esc(s)}">+ ${esc(s)}</button>`).join("")}<button data-b="">+ Outro</button></div>`;
 if(!e.buffet.length)h+='<p class="hint">Nenhum registro ainda.</p>';
+const dupN=dupEmpty(e).length;if(dupN&&!(e.fin&&e.fin.u))h+=`<button class="btn sec full" id="dupx" style="margin:8px 0">🧹 Apagar ${dupN} serviço${dupN>1?'s':''} repetido${dupN>1?'s':''} e vazio${dupN>1?'s':''}</button><p class="hint" style="margin-top:0">Apaga os que estão sem horário, foto e observação, deixando um de cada nome. Pede a senha uma vez.</p>`;
 e.buffet.forEach(b=>{h+=`<div class="card" data-l="buffet" data-id="${b.id}" data-nm="${esc(nrm(b.t))}" data-done="${isDoneS(b)?1:0}"><div class="top"><input data-f="t" value="${esc(b.t)}" placeholder="Serviço" style="font-weight:600"><button class="x" data-xs title="Excluir serviço">×</button></div>
 <div class="tm" style="margin-top:10px"><div><label>Horário</label><input type="time" data-f="time" value="${esc(b.time)}"></div><button class="btn sec sm" data-now style="flex:none">Agora</button></div>
 ${strip(b.photos)}${nfBtn(b,"nf")}<input class="note" data-f="note" value="${esc(b.note)}" placeholder="Observação (o que estava bom, o que ajustar…)"></div>`});return h}
-function bU(e){app.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>keep((async()=>{e.buffet.push({id:uid(),kind:"servico",t:b.dataset.b,time:"",note:"",photos:[]});await save(e)})()));
+function bU(e){const dx=$("#dupx");if(dx)dx.onclick=async()=>{if(e.fin&&e.fin.u)return toast("O A&B está finalizado. Reabra a edição primeiro.");const L=dupEmpty(e);if(!L.length)return;if(!await requirePass("Senha para apagar "+L.length+" serviços repetidos e vazios"))return;keep((async()=>{e.buffet=e.buffet.filter(b=>!L.includes(b));await save(e);toast(L.length+" apagados")})())};app.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>keep((async()=>{e.buffet.push({id:uid(),kind:"servico",t:b.dataset.b,time:"",note:"",photos:[]});await save(e)})()));
 if(e.__pf){delete e.__pf;save(e)}
 app.querySelectorAll("[data-ck]").forEach(b=>b.onclick=()=>{const o=e.items.find(x=>x.id===b.closest(".card").dataset.id);if(!o)return;const k=b.dataset.ck;keep((async()=>{o[k]=!o[k];await save(e)})())});
 app.querySelectorAll("[data-xi]").forEach(b=>b.onclick=async()=>{const o=e.items.find(x=>x.id===b.closest(".card").dataset.id);if(!o)return;
@@ -616,11 +619,11 @@ finally{SY.busy=false;refreshSyncUI();if(bad)scheduleSync(30000);else if(EVENTS.
 addEventListener("online",()=>{scheduleSync(500);refreshSyncUI()});addEventListener("offline",refreshSyncUI);
 setInterval(()=>{if(EVENTS.some(e=>e.dirty))scheduleSync(0)},60000);
 const PKEYS=["rp","dp","gp","fp","photos"];
-function clean(e){const {sent,dirty,rev,sync,syncAt,folder,base,lastErr,...ev}=e;return ev}
+function clean(e){const {sent,dirty,rev,sync,syncAt,folder,base,lastErr,seen,...ev}=e;return ev}
 /* junta o que veio da nuvem com o que está aqui: listas somam por id; em campos simples vale o que está aqui */
 const isBlank=v=>v===""||v==null||v===false||(Array.isArray(v)&&!v.length);
-function mergeInto(l,r){for(const k of [...LISTS,"sched"]){const L=l[k]||(l[k]=[]);
-(r[k]||[]).forEach(ro=>{const lo=L.find(x=>x.id===ro.id);if(!lo){L.push(ro);return}
+function mergeInto(l,r){l.gone=Object.assign({},r.gone||{},l.gone||{});for(const k of [...LISTS,"sched"]){let L=l[k]||(l[k]=[]);if(L.some(x=>l.gone[x.id])){L=l[k]=L.filter(x=>!l.gone[x.id])}
+(r[k]||[]).forEach(ro=>{if(l.gone[ro.id])return;const lo=L.find(x=>x.id===ro.id);if(!lo){L.push(ro);return}
 for(const f of Object.keys(ro)){if(f==="id"||f==="ft"||f==="_h")continue;
 if(PKEYS.includes(f)){if(ro[f]){lo[f]=lo[f]||[];ro[f].forEach(id=>{if(!lo[f].includes(id))lo[f].push(id)})}continue}
 const rt=(ro.ft||{})[f]||0,lt=(lo.ft||{})[f]||0;
